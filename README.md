@@ -1,4 +1,4 @@
-<img width="1920" height="1440" alt="image" src="https://github.com/user-attachments/assets/2808acf5-c848-4fee-a29e-e162c28de950" /># redeclipse-agents
+# redeclipse-agents
 
 [Claude Code](https://claude.com/claude-code) agent skills for working on
 [Red Eclipse](https://github.com/redeclipse/base).
