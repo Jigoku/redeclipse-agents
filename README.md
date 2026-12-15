@@ -3,7 +3,7 @@
 [Claude Code](https://claude.com/claude-code) agent skills for working on
 [Red Eclipse](https://github.com/redeclipse/base).
 
-| Command | What it does |
+| Command&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does |
 |---|---|
 | `/mapmodel` | Builds, rigs, animates and compiles mapmodels for Red Eclipse, or adds animation to models that already ship. |
 
