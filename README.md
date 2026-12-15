@@ -75,6 +75,7 @@ All in `.claude/skills/redeclipse-mapmodel/scripts/`, and usable on their own:
 
 - [`examples/clawd`](examples/clawd): an animated Claude Code mascot made with `/redeclipse-mapmodel`. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
 - [`examples/ventfan`](examples/ventfan): a 32-unit spinning vent fan trap textured with existing `dc` metals and a hazard ring. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
+- [`examples/blastdoor`](examples/blastdoor): a sliding blast door that opens when triggered, with collision timed to the trigger. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
 
 ## Adding skills
 

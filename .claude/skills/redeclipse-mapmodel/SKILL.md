@@ -37,9 +37,13 @@ Decide and write down these four things. Ask the user only about what you can't 
   with the entity `yaw`, so just report which way the front faces.
 - **Collision:** the default (`mdlcollide 1`) is an oriented box around the **bind pose**.
   `mdlellipsecollide 1` uses a cylinder, `mdltricollide 1` uses the triangles, and `mdlcollide 0`
-  turns collision off. **Bone animation never moves collision.** A door that swings open
-  still blocks with its closed box. So for moving obstacles, either choose `mdlcollide 0` and
-  tell the user that clipping is up to the map, or keep moving parts outside the box.
+  turns collision off. **Bone animation never moves collision.** It stays the bind-pose shape.
+  - **Triggered models switch it, though** (`mapmodelvisible` in `src/engine/renderva.cpp`).
+    Collision drops 0.5 s (`TRIGGERDELAY`) after `trigger on` and returns 0.5 s after
+    `trigger off`, unless the entity's `flags` attribute has `NOTRIGCOL` (8) set. So doors and
+    gates keep `mdlcollide 1`, but time `open` and `close` to about 0.5 s so the visuals match.
+  - Untriggered moving obstacles (fans, grinders) can't do this. Choose `mdlcollide 0` and tell
+    the user that clipping and damage are up to the map, or keep moving parts outside the box.
 - **Animation playback** (`getmapmodelstate` in `src/engine/renderva.cpp`):
   - An untriggered mapmodel loops its `mapmodel` anim at the anim's fps. The entity's `aspeed`
     attribute scales the speed (percent), and its `anim` attribute can choose another anim by
@@ -147,7 +151,7 @@ iqmanim "trigger off" "mesh.iqm:close" 30   // <= 1 s, ends closed
 mdlscale 100
 mdlspec 50
 mdlglow 0        // the masks above are greyscale spec maps
-mdlcollide 1     // 0 for parts players must pass through once moved
+mdlcollide 1     // triggered models lose collision while on; untriggered movers may need 0
 ```
 The anim file **must** include `mesh.iqm:` in front of the action name. A bare `"open"` is
 looked up as a file named `open` and fails with "Could not load iqm anim file". Static props
