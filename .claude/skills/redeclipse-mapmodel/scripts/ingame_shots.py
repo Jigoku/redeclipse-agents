@@ -8,13 +8,17 @@ SPEC is a model folder relative to a data root, optionally followed by :key=valu
     misc/clawd:anim=walk forward,gif    GIF through one loop of the walk
     test/blastdoor:anim=trigger on,label=blastdoor_open      still of the last frame (door open)
     test/ventfan:view=35/50             camera higher up, looking down into the fan
+    test/blastdoor:anim=trigger on+trigger off,gif    GIF: opens, holds, closes, holds
   keys:
     anim=NAME     engine anim name (animnames[] in src/game/game.h) bound in the model's iqm.cfg.
                   Default: mapmodel if the cfg binds it, else none (bind pose).
     at=MS|end     time into the anim for a still. Default 0 for mapmodel and walk anims, end
                   (the last frame) for any other anim, such as trigger on.
-    gif           also make a GIF through the whole anim (one loop).
-    frames=N      GIF frames. Default: the anim's own frame count, up to 60.
+    gif           make a GIF through the whole anim instead of a still: one loop of a looping
+                  anim, or a play-through then a hold of the last frame for any other anim.
+                  Chain anims with +, e.g. anim=trigger on+trigger off,gif opens then closes.
+    frames=N      GIF frames per anim. Default: the anim's own frame count, up to 60.
+    hold=MS       how long a GIF holds the last frame of a non-looping anim. Default 600.
     view=AZ/EL    camera azimuth and elevation in degrees. Azimuth 0 looks at the model's +Y side,
                   90 at its +X side. Default 35/15.
     zoom=F        >1 moves closer. Default 1.
@@ -172,31 +176,41 @@ def main():
         radius = max(0.5 * math.dist(lo, hi), 1.0)
         if sp["path"] not in models:
             models.append(sp["path"])
-        anim = sp.get("anim", "mapmodel" if "mapmodel" in cfg["anims"] else None)
-        if anim and anim not in cfg["anims"]:
-            sys.exit(f"{sp['path']}: iqm.cfg binds no '{anim}' (has {sorted(cfg['anims'])})")
-        times, length = [None], 0
-        if anim:
-            file, action, fps = cfg["anims"][anim]
+        chain = sp["anim"].split("+") if "anim" in sp else (["mapmodel"] if "mapmodel" in cfg["anims"] else [])
+        for a in chain:
+            if a not in cfg["anims"]:
+                sys.exit(f"{sp['path']}: iqm.cfg binds no '{a}' (has {sorted(cfg['anims'])})")
+        # frames: (engine anim index, ms into the anim, ms the GIF shows it)
+        frames = [(0, None, 0)]
+        for j, a in enumerate(chain if sp.get("gif") else chain[:1]):
+            file, action, fps = cfg["anims"][a]
             fa = iqm_info(os.path.join(mdir, file))[2] if file != cfg["file"] else actions
             count, ifps = fa.get(action, (1, 30))
             fps = fps or ifps or 30
-            length = count * 1000 / fps
-            if anim.startswith("trigger"):
-                length = min(length, TRIGGERTIME)
-            last = max(length - 1000 / fps, 0)
-            at = sp.get("at", "0" if anim in ("mapmodel", "idle") or anim.startswith("walk") else "end")
-            times = [last if at == "end" else float(at)]
-            if sp.get("gif"):
-                n = int(sp.get("frames", min(count, 60)))
-                times = [k * length / n for k in range(n)]
+            alen = count * 1000 / fps
+            loops = a in ("mapmodel", "idle") or a.startswith("walk")
+            if not loops:
+                alen = min(alen, TRIGGERTIME)
+            last = max(alen - 1000 / fps, 0)
+            if not sp.get("gif"):
+                at = sp.get("at", "0" if loops else "end")
+                frames = [(names.index(a), last if at == "end" else float(at), 0)]
+                break
+            if j == 0:
+                frames = []
+            n = int(sp.get("frames", min(count, 60)))
+            if loops:          # one loop, without repeating frame 0 at the end
+                frames += [(names.index(a), k * alen / n, alen / n) for k in range(n)]
+            else:              # play through to the last frame, then hold it
+                step = last / max(n - 1, 1)
+                frames += [(names.index(a), k * step, step) for k in range(n)]
+                frames[-1] = frames[-1][:2] + (float(sp.get("hold", 600)),)
         label = sp.get("label") or os.path.basename(sp["path"]) + \
-            (f"_{sp['anim'].replace(' ', '_')}" if "anim" in sp else "")
+            (f"_{re.sub('[ +]', '_', sp['anim'])}" if "anim" in sp else "")
         pos = (0, 0, FLOOR)                        # placed on the grid below
         az, el = (float(v) for v in sp.get("view", "35/15").split("/"))
         shots.append(dict(label=label, model=models.index(sp["path"]), yaw=int(float(sp.get("yaw", 0))),
-                          anim=names.index(anim) if anim else 0, times=times, gif=bool(sp.get("gif")),
-                          length=length, fov=int(float(sp.get("fov", 50))), lo=lo, hi=hi, radius=radius,
+                          anim=frames[0][0], frames=frames, gif=bool(sp.get("gif")), fov=int(float(sp.get("fov", 50))), lo=lo, hi=hi, radius=radius,
                           view=(az, el), zoom=float(sp.get("zoom", 1))))
     # One grid cell per shot, wide enough that neighbours stay small in the background. Rows
     # run towards -Y, away from cameras on the default +Y side.
@@ -216,7 +230,7 @@ def main():
              "sunlight 0xFFF2E0", "sunlightscale 0.9", "sunlightyaw 200", "sunlightpitch 50",
              "skylight 0x485060", "ambient 0x202020", 'skybox "skyboxes/clouds2"', "fog 4000"]
     for k, s in enumerate(shots):
-        attrs = [s["model"], s["yaw"]] + [0] * 16 + [s["anim"], -1 if s["anim"] else 0, 0]
+        attrs = [s["model"], s["yaw"]] + [0] * 16 + [s["anim"], -1 if s["frames"][0][1] is not None else 0, 0]
         setup += ["entcancel", f'm{k} = (newent mapmodel "{" ".join(map(str, attrs))}")',
                   "entpos %.1f %.1f %.1f" % s["pos"]]
     # floor: dark dc metal plates in place of newmap's default grid (slot 1, DEFAULT_GEOM)
@@ -228,9 +242,9 @@ def main():
         (cx, cy, cz), yaw, pitch = s["cam"]
         run += ["entcancel", f'cam = (newent camera "1 0 {yaw} {pitch} 0 0 0 0 0 0 0 {s["fov"]}")',
                 f"entpos {cx:.1f} {cy:.1f} {cz:.1f}", "entcancel"]
-        for f, t in enumerate(s["times"]):
+        for f, (a, t, _) in enumerate(s["frames"]):
             if t is not None:
-                run += [f"enttoggleidx $m{k}", f"entattr 20 {round(t)}", "entcancel"]
+                run += [f"enttoggleidx $m{k}", f"entattr 18 {a}", f"entattr 20 {round(t)}", "entcancel"]
             run.append(f'savemapshot "shots/{s["label"]}' + (f'/f{f:03d}"' if s["gif"] else '"'))
         run += ["enttoggleidx $cam", "delent", "entcancel"]
 
@@ -268,13 +282,14 @@ def main():
             shutil.copytree(src, os.path.join(out_dir, s["label"]), dirs_exist_ok=True)
             print("no Pillow: GIF frames in", os.path.join(out_dir, s["label"]))
         else:
-            frames = [Image.open(os.path.join(src, f"f{f:03d}.png")).convert("RGB") for f in range(len(s["times"]))]
+            frames = [Image.open(os.path.join(src, f"f{f:03d}.png")).convert("RGB") for f in range(len(s["frames"]))]
             pal = frames[len(frames) // 2].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
             q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
             gif = os.path.join(out_dir, s["label"] + ".gif")
             q[0].save(gif, save_all=True, append_images=q[1:], loop=0, optimize=True,
-                      duration=max(round(s["length"] / len(frames)), 20))
-            print("wrote", gif, f"({len(frames)} frames, {s['length'] / 1000:g} s)")
+                      duration=[max(round(d / 10) * 10, 20) for _, _, d in s["frames"]])
+            total = sum(d for _, _, d in s["frames"]) / 1000
+            print("wrote", gif, f"({len(frames)} frames, {total:g} s a loop)")
     if keep:
         print("home folder kept:", home)
     else:

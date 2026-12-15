@@ -2,7 +2,7 @@
 
 Made with `/redeclipse-mapmodel spinning fan blade trap for a vent, 32 units across`.
 
-![in-game](ingame.png)
+![in-game](ingame.png) ![spinning in-game](ingame_spin.gif)
 
 In the engine (made with `ingame_shots.py`). The Blender preview sheet, with the bind
 pose and key frames of each action:

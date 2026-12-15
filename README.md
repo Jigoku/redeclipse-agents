@@ -76,13 +76,13 @@ All in `.claude/skills/redeclipse-mapmodel/scripts/`, and usable on their own:
 | `export_iqe.py` | imported inside Blender | Exports meshes, armature and actions to `.iqe`, one mesh per material. Static props work too. Includes `set_linear()` for constant-speed loops. |
 | `render_preview.py` | `blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide collide]` | Renders the contact sheet from the exported file. `--hide` skips meshes that never render, such as collision meshes. |
 | `check_cfg.py` | `python3 check_cfg.py data/<pack>/<name>` | Checks an `iqm.cfg` the way the engine reads it. Missing textures are silent in-game, so check here. |
-| `ingame_shots.py` | `python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif" [-p staged_dir] [--size 256]` | Renders models in the real engine: thumbnail stills, and GIFs of a whole anim. Each camera frames its model automatically. Needs a built client; Pillow for the GIFs. |
+| `ingame_shots.py` | `python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif" [-p staged_dir] [--size 256]` | Renders models in the real engine: thumbnail stills, and GIFs of a whole anim or a chain of anims (`anim=trigger on+trigger off,gif`). Each camera frames its model automatically. Needs a built client; Pillow for the GIFs. |
 
 ## Examples
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| ![Clawd walking](examples/clawd/ingame_walk.gif) | ![Vent fan](examples/ventfan/ingame.png) | ![Blast door, open](examples/blastdoor/ingame_open.png) | ![Alien egg breathing](examples/alien_egg/ingame_breathe.gif) |
+| ![Clawd walking](examples/clawd/ingame_walk.gif) | ![Vent fan spinning](examples/ventfan/ingame_spin.gif) | ![Blast door opening and closing](examples/blastdoor/ingame_cycle.gif) | ![Alien egg breathing](examples/alien_egg/ingame_breathe.gif) |
 | Clawd | Vent fan | Blast door | Alien egg |
 
 Each image was rendered in the engine by `ingame_shots.py`:
@@ -91,7 +91,9 @@ Each image was rendered in the engine by `ingame_shots.py`:
 python3 .claude/skills/redeclipse-mapmodel/scripts/ingame_shots.py shots -p staged \
   "misc/clawd" "misc/clawd:anim=walk forward,gif,view=62/14,label=clawd_walk" "test/ventfan:view=40/50" \
   "test/blastdoor:anim=trigger off,label=blastdoor_closed,view=25/8" \
-  "test/blastdoor:anim=trigger on,label=blastdoor_open,view=25/8" "misc/alien_egg:gif"
+  "test/blastdoor:anim=trigger on,label=blastdoor_open,view=25/8" "misc/alien_egg:gif" \
+  "test/ventfan:gif,view=40/50,label=ventfan_spin" \
+  "test/blastdoor:anim=trigger on+trigger off,gif,view=25/8,label=blastdoor_cycle"
 ```
 
 - [`examples/clawd`](examples/clawd): an animated Claude Code mascot made with `/redeclipse-mapmodel`. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.

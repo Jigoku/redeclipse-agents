@@ -179,13 +179,16 @@ omit every `iqmanim`.
    python3 $SKILL/scripts/ingame_shots.py $SCRATCH/shots -p $SCRATCH/staged \
      "<pack>/<name>" \
      "<pack>/<name>:anim=trigger on,label=<name>_open" \
-     "<pack>/<name>:anim=mapmodel,gif"
+     "<pack>/<name>:anim=mapmodel,gif" \
+     "<pack>/<name>:anim=trigger on+trigger off,gif"
    ```
    Each argument is one shot: a model folder, plus `:key=value,...` options:
    - `anim=` takes an engine anim name. It defaults to `mapmodel` if the model binds one.
    - `at=MS|end` sets the time of a still. It defaults to `end` for trigger anims, which shows the
      held "on" pose.
-   - `gif` records one whole loop.
+   - `gif` records the anim instead of a still. A looping anim gives one loop. Any other anim plays
+     through, then holds its last frame for `hold=` ms (default 600).
+   - `+` chains anims in one GIF: `anim=trigger on+trigger off,gif` opens, holds, closes, holds.
    - `view=AZ/EL` sets the camera angle. Azimuth 0 looks at the model's +Y side.
    - `zoom=`, `fov=`, `yaw=` and `label=` adjust the camera, the entity and the file name.
 
