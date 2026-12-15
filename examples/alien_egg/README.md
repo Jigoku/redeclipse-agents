@@ -2,6 +2,11 @@
 
 Made with `/redeclipse-mapmodel add a breathing animation to misc/alien_egg`.
 
+![breathing in-game](ingame_breathe.gif)
+
+In the engine (made with `ingame_shots.py`). The Blender preview sheet, with the bind
+pose and key frames of each action:
+
 ![preview](preview.png)
 
 This example changes a model that already ships. `misc/alien_egg` was a static OBJ (with two

@@ -2,6 +2,11 @@
 
 Made with `/redeclipse-mapmodel spinning fan blade trap for a vent, 32 units across`.
 
+![in-game](ingame.png)
+
+In the engine (made with `ingame_shots.py`). The Blender preview sheet, with the bind
+pose and key frames of each action:
+
 ![preview](preview.png)
 
 A square housing, 32 × 32 × 8 world units, with a round opening (radius 14). Inside are cross

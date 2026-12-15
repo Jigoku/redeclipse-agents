@@ -172,6 +172,26 @@ omit every `iqmanim`.
    ```
    `MDLTEST iqm` with no other lines means it loaded. A model staged outside `data/` can be
    loaded by adding `-p<dir that contains <pack>/<name>>`.
+3. **See it in the engine.** `ingame_shots.py` builds a lit test map, places the models, and
+   saves thumbnails (and GIFs of anims) through the engine's own renderer. This catches what the
+   Blender preview can't: textures, normal maps, the mask and glow, lighting and the real scale.
+   ```bash
+   python3 $SKILL/scripts/ingame_shots.py $SCRATCH/shots -p $SCRATCH/staged \
+     "<pack>/<name>" \
+     "<pack>/<name>:anim=trigger on,label=<name>_open" \
+     "<pack>/<name>:anim=mapmodel,gif"
+   ```
+   Each argument is one shot: a model folder, plus `:key=value,...` options:
+   - `anim=` takes an engine anim name. It defaults to `mapmodel` if the model binds one.
+   - `at=MS|end` sets the time of a still. It defaults to `end` for trigger anims, which shows the
+     held "on" pose.
+   - `gif` records one whole loop.
+   - `view=AZ/EL` sets the camera angle. Azimuth 0 looks at the model's +Y side.
+   - `zoom=`, `fov=`, `yaw=` and `label=` adjust the camera, the entity and the file name.
+
+   Cameras frame each model's bind-pose bounds on their own, so a flat model wants a steeper
+   view (`view=40/50`). The engine output is 256 px by default (`--size`). A game window opens
+   for about 30 s, and `--keep` keeps the map. View the results, and fix and rerun as needed.
 
 ## 6c. Animating an existing model
 When the request changes a model that already ships, such as "add a breathing animation to
@@ -202,4 +222,4 @@ Report to the user:
 - How a mapper uses it: add `mapmodel "<pack>/<name>"` to the map's `.cfg`, **appended at the
   end**. The entity's `type` attribute is the list index, so inserting renumbers every existing
   mapmodel. For trigger anims, link the mapmodel to a trigger entity.
-- Show the preview PNG.
+- Show the preview PNG, and the in-game shots if you made them.

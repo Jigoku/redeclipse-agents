@@ -56,6 +56,7 @@ What it does:
    bundles flat colours), and binds actions to engine anims: `mapmodel`, `trigger on`,
    `trigger off`, `walk forward`.
 5. **Checks** the config (texture paths, mesh names, anim bindings), then loads it in the engine.
+   It can also render thumbnails and animated GIFs in the engine, in a lit test map.
 6. **Reports** paths, sizes, pivots, timings and collision. It also says how to use the model:
    append `mapmodel "<pack>/<name>"` to the map's `.cfg`.
 
@@ -75,8 +76,23 @@ All in `.claude/skills/redeclipse-mapmodel/scripts/`, and usable on their own:
 | `export_iqe.py` | imported inside Blender | Exports meshes, armature and actions to `.iqe`, one mesh per material. Static props work too. Includes `set_linear()` for constant-speed loops. |
 | `render_preview.py` | `blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide collide]` | Renders the contact sheet from the exported file. `--hide` skips meshes that never render, such as collision meshes. |
 | `check_cfg.py` | `python3 check_cfg.py data/<pack>/<name>` | Checks an `iqm.cfg` the way the engine reads it. Missing textures are silent in-game, so check here. |
+| `ingame_shots.py` | `python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif" [-p staged_dir] [--size 256]` | Renders models in the real engine: thumbnail stills, and GIFs of a whole anim. Each camera frames its model automatically. Needs a built client; Pillow for the GIFs. |
 
 ## Examples
+
+| | | | |
+|:-:|:-:|:-:|:-:|
+| ![Clawd walking](examples/clawd/ingame_walk.gif) | ![Vent fan](examples/ventfan/ingame.png) | ![Blast door, open](examples/blastdoor/ingame_open.png) | ![Alien egg breathing](examples/alien_egg/ingame_breathe.gif) |
+| Clawd | Vent fan | Blast door | Alien egg |
+
+Each image was rendered in the engine by `ingame_shots.py`:
+
+```bash
+python3 .claude/skills/redeclipse-mapmodel/scripts/ingame_shots.py shots -p staged \
+  "misc/clawd" "misc/clawd:anim=walk forward,gif,view=62/14,label=clawd_walk" "test/ventfan:view=40/50" \
+  "test/blastdoor:anim=trigger off,label=blastdoor_closed,view=25/8" \
+  "test/blastdoor:anim=trigger on,label=blastdoor_open,view=25/8" "misc/alien_egg:gif"
+```
 
 - [`examples/clawd`](examples/clawd): an animated Claude Code mascot made with `/redeclipse-mapmodel`. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
 - [`examples/ventfan`](examples/ventfan): a 32-unit spinning vent fan trap textured with existing `dc` metals and a hazard ring. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.

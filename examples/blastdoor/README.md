@@ -2,6 +2,11 @@
 
 Made with `/redeclipse-mapmodel a sliding blast door that opens when triggered`.
 
+![closed, in-game](ingame_closed.png) ![open, in-game](ingame_open.png)
+
+In the engine (made with `ingame_shots.py`). The Blender preview sheet, with the bind
+pose and key frames of each action:
+
 ![preview](preview.png)
 
 A 32 × 32 × 8 frame around an opening 24 wide by 26 tall (a player is 20.4 tall). Two 3-deep

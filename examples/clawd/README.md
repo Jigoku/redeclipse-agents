@@ -2,6 +2,11 @@
 
 Made with `/redeclipse-mapmodel` from the prompt *"test the skill by making an animated claude code mascot"*.
 
+![in-game](ingame.png) ![walking in-game](ingame_walk.gif)
+
+In the engine (made with `ingame_shots.py`). The Blender preview sheet, with the bind
+pose and key frames of each action:
+
 ![preview](preview.png)
 
 A blocky crab, about 20 × 8 × 13 world units (two-thirds of a player's height). It stands on
