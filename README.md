@@ -70,6 +70,10 @@ All in `.claude/skills/redeclipse-mapmodel/scripts/`, and usable on their own:
 | `render_preview.py` | `blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim]` | Renders the contact sheet from the exported file |
 | `check_cfg.py` | `python3 check_cfg.py data/<pack>/<name>` | Checks an `iqm.cfg` the way the engine reads it. Missing textures are silent in-game, so check here. |
 
+## Examples
+
+- [`examples/clawd`](examples/clawd): an animated Claude Code mascot made with `/redeclipse-mapmodel`. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
+
 ## Adding skills
 
 Each skill is a folder under `.claude/skills/<name>/` with a `SKILL.md`. The folder name becomes
