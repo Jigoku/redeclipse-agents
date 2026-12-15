@@ -1,11 +1,11 @@
-# redeclipse-agents
+# redeclipse-mapmodel-agent
 
 [Claude Code](https://claude.com/claude-code) agent skills for working on
 [Red Eclipse](https://github.com/redeclipse/base).
 
 | Command | What it does |
 |---|---|
-| `/redeclipse-mapmodel` | Builds, rigs, animates and compiles mapmodels for Red Eclipse, or adds animation to models that already ship. |
+| `/mapmodel` | Builds, rigs, animates and compiles mapmodels for Red Eclipse, or adds animation to models that already ship. |
 
 | | | | |
 |:-:|:-:|:-:|:-:|
@@ -14,12 +14,12 @@
 
 ## Install
 
-Copy `.claude` into the root of your ([redeclipse/base](https://github.com/redeclipse/base)) clone (next to `src/` and `data/`), and
+Copy `.claude` into the root of your [redeclipse/base](https://github.com/redeclipse/base) clone (next to `src/` and `data/`), and
 start Claude Code from there:
 
 ```bash
-git clone https://github.com/Jigoku/redeclipse-agents.git
-cp -r redeclipse-agents/.claude /path/to/redeclipse-base/
+git clone https://github.com/Jigoku/redeclipse-mapmodel-agent.git
+cp -r redeclipse-mapmodel-agent/.claude /path/to/redeclipse-base/
 ```
 
 `redeclipse-base` already gitignores `.claude/`. To update, pull this repo and copy again.
@@ -33,17 +33,17 @@ cp -r redeclipse-agents/.claude /path/to/redeclipse-base/
 - **Optional:** a built client (`src/redeclipse_linux`), to test the model in the engine. A game
   window opens for a few seconds.
 
-## Using `/redeclipse-mapmodel`
+## Using `/mapmodel`
 
 Describe the model. The skill infers or asks about behaviour, size, mounting and which
 `data/<pack>` it goes in. Claude Code also picks the skill on its own when you ask for a mapmodel
 in plain words.
 
 ```
-/redeclipse-mapmodel an animated claude code mascot
-/redeclipse-mapmodel a spinning fan blade trap for a vent, 32 units across
-/redeclipse-mapmodel a sliding blast door that opens when triggered
-/redeclipse-mapmodel add a breathing animation to misc/alien_egg
+/mapmodel an animated claude code mascot
+/mapmodel a spinning fan blade trap for a vent, 32 units across
+/mapmodel a sliding blast door that opens when triggered
+/mapmodel add a breathing animation to misc/alien_egg
 ```
 
 What it does:
@@ -65,7 +65,7 @@ Each `data/<pack>` is a separate git submodule, so commit new models in that pac
 <details>
 <summary><b>Bundled scripts</b> (usable on their own)</summary>
 
-All in `.claude/skills/redeclipse-mapmodel/scripts/`.
+All in `.claude/skills/mapmodel/scripts/`.
 
 **`export_iqe.py`**: imported inside Blender. Exports meshes, armature and actions to `.iqe`,
 one mesh per material. Includes `set_linear()` for constant-speed loops.
@@ -104,7 +104,7 @@ Each example includes its build script, compiled model, `iqm.cfg` and preview sh
 <summary>Command used to render the images above</summary>
 
 ```bash
-python3 .claude/skills/redeclipse-mapmodel/scripts/ingame_shots.py shots -p staged \
+python3 .claude/skills/mapmodel/scripts/ingame_shots.py shots -p staged \
   "misc/clawd" "misc/clawd:anim=walk forward,gif,view=62/14,label=clawd_walk" "test/ventfan:view=40/50" \
   "test/blastdoor:anim=trigger off,label=blastdoor_closed,view=25/8" \
   "test/blastdoor:anim=trigger on,label=blastdoor_open,view=25/8" "misc/alien_egg:gif" \

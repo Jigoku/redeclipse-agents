@@ -1,13 +1,13 @@
 """Sliding blast door: 32 x 32 frame around a 24 x 26 opening; two leaves slide sideways into
 the wall. Floor-mounted (base at z=0), front faces -Y.
-Example build script for the redeclipse-mapmodel skill.
+Example build script for the mapmodel skill.
 
 blender --background --python build_blastdoor.py -- [output.iqe]
 Then compile with: iqm mesh.iqm blastdoor.iqe (default output is blastdoor.iqe next to this script).
 """
 import bpy, bmesh, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "redeclipse-mapmodel", "scripts"))
+sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "mapmodel", "scripts"))
 from export_iqe import export_scene_to_iqe
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0]) if argv else os.path.join(HERE, "blastdoor.iqe")

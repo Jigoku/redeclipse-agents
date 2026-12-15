@@ -1,6 +1,6 @@
 # Clawd: an animated Claude Code mascot
 
-Made with `/redeclipse-mapmodel` from the prompt *"test the skill by making an animated claude code mascot"*.
+Made with `/mapmodel` from the prompt *"test the skill by making an animated claude code mascot"*.
 
 ![in-game](ingame.png) ![walking in-game](ingame_walk.gif)
 

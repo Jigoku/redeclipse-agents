@@ -1,11 +1,11 @@
 ---
-name: redeclipse-mapmodel
+name: mapmodel
 description: Builds, rigs, animates, previews, and compiles procedural mapmodels into binary .iqm format with an iqm.cfg that reuses existing Red Eclipse data/ textures. It can also add animation to existing models. Use whenever asked to create, rig, or animate a 3D mapmodel, trap, door, moving obstacle, or static prop for Red Eclipse, or to animate a mapmodel that already ships.
 ---
 
 # Red Eclipse mapmodel pipeline (Blender -> IQE -> IQM)
 
-Scripts live in `.claude/skills/redeclipse-mapmodel/scripts/` (below: `$SKILL/scripts`; use the
+Scripts live in `.claude/skills/mapmodel/scripts/` (below: `$SKILL/scripts`; use the
 absolute path inside Blender). Write build scripts, `.iqe` files and previews to a scratch
 directory (`$SCRATCH`), never into the repo. Only the final `.iqm` and `iqm.cfg` go into `data/`.
 
@@ -87,7 +87,7 @@ Write `$SCRATCH/build_<name>.py` and run `blender --background --python $SCRATCH
      `loops=`. The exporter drops that duplicate frame, so the loop doesn't stall.
 7. Export:
    ```python
-   import sys; sys.path.append("<abs>/.claude/skills/redeclipse-mapmodel/scripts")
+   import sys; sys.path.append("<abs>/.claude/skills/mapmodel/scripts")
    from export_iqe import export_scene_to_iqe, set_linear
    export_scene_to_iqe("$SCRATCH/<name>.iqe", [body_obj, blade_obj], armature_obj,
                        actions=["open", "close", "spin"], fps=30, loops=["spin"])

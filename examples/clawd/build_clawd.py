@@ -1,11 +1,11 @@
-"""Clawd, a blocky Claude Code mascot: example build script for the redeclipse-mapmodel skill.
+"""Clawd, a blocky Claude Code mascot: example build script for the mapmodel skill.
 
 blender --background --python build_clawd.py -- [output.iqe]
 Then compile with: iqm mesh.iqm clawd.iqe (default output is clawd.iqe next to this script).
 """
 import bpy, bmesh, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "redeclipse-mapmodel", "scripts"))
+sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "mapmodel", "scripts"))
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0]) if argv else os.path.join(HERE, "clawd.iqe")
 from export_iqe import export_scene_to_iqe, set_linear

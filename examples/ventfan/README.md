@@ -1,6 +1,6 @@
 # Vent fan trap
 
-Made with `/redeclipse-mapmodel spinning fan blade trap for a vent, 32 units across`.
+Made with `/mapmodel spinning fan blade trap for a vent, 32 units across`.
 
 ![in-game](ingame.png) ![spinning in-game](ingame_spin.gif)
 

@@ -1,6 +1,6 @@
 # Sliding blast door
 
-Made with `/redeclipse-mapmodel a sliding blast door that opens when triggered`.
+Made with `/mapmodel a sliding blast door that opens when triggered`.
 
 ![closed, in-game](ingame_closed.png) ![open, in-game](ingame_open.png) ![opening and closing in-game](ingame_cycle.gif)
 

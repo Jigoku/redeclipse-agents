@@ -1,12 +1,12 @@
 """Vent fan trap: 32-unit square housing, floor-mounted (base at z=0), spin axis +Z.
-Example build script for the redeclipse-mapmodel skill.
+Example build script for the mapmodel skill.
 
 blender --background --python build_ventfan.py -- [output.iqe]
 Then compile with: iqm mesh.iqm ventfan.iqe (default output is ventfan.iqe next to this script).
 """
 import bpy, bmesh, math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "redeclipse-mapmodel", "scripts"))
+sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "mapmodel", "scripts"))
 from export_iqe import export_scene_to_iqe, set_linear
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0]) if argv else os.path.join(HERE, "ventfan.iqe")

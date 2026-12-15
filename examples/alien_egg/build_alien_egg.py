@@ -1,6 +1,6 @@
 """Convert misc/alien_egg (OBJ) to IQM with a breathing loop, for the main mesh and both LODs.
 
-Example build script for the redeclipse-mapmodel skill.
+Example build script for the mapmodel skill.
 
 blender --background --python build_alien_egg.py -- <redeclipse-base>/data/misc/alien_egg [out dir]
 Reads the original mesh.obj files; writes <out>/mesh.iqe, lod1.iqe and lod2.iqe (default: next
@@ -12,7 +12,7 @@ never leaves the floor.
 import bpy, math, os, sys
 from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "redeclipse-mapmodel", "scripts"))
+sys.path.append(os.path.join(HERE, "..", "..", ".claude", "skills", "mapmodel", "scripts"))
 from export_iqe import export_scene_to_iqe
 
 args = sys.argv[sys.argv.index("--") + 1:]

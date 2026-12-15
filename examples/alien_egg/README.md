@@ -1,6 +1,6 @@
 # Alien egg: breathing animation added to an existing model
 
-Made with `/redeclipse-mapmodel add a breathing animation to misc/alien_egg`.
+Made with `/mapmodel add a breathing animation to misc/alien_egg`.
 
 ![breathing in-game](ingame_breathe.gif)
 
