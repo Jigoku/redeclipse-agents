@@ -51,3 +51,7 @@ From the repo root:
 blender --background --python examples/ventfan/build_ventfan.py
 iqm examples/ventfan/mesh.iqm examples/ventfan/ventfan.iqe
 ```
+
+## License
+The model, its textures and images are licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The build script is zlib.

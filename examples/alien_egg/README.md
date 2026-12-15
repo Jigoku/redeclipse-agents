@@ -53,5 +53,6 @@ iqm examples/alien_egg/lod2/mesh.iqm examples/alien_egg/lod2.iqe
 ## License
 The model is adapted from "Fantasy Egg" (https://skfb.ly/6zXCH) by Aki_Kato, licensed under
 [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/). It was converted
-from OBJ to IQM and a breathing animation was added. This example's model files are under
-CC BY 4.0, not the repo's zlib license. The build script is zlib.
+from OBJ to IQM and a breathing animation was added. This adaptation's model files, textures and
+images are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The
+build script is zlib.

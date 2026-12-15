@@ -55,3 +55,7 @@ From the repo root:
 blender --background --python examples/blastdoor/build_blastdoor.py
 iqm examples/blastdoor/mesh.iqm examples/blastdoor/blastdoor.iqe
 ```
+
+## License
+The model, its textures and images are licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The build script is zlib.
