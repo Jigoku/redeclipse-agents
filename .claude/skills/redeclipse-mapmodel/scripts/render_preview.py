@@ -1,11 +1,12 @@
 """Render a contact sheet of an exported .iqe, as the engine would pose it.
 
-blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim]
+blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide a,b]
 
 Tiles, left to right then down: the bind pose, then the first, middle and last frame of
 every animation (the order is printed). Each mesh/material group gets its own colour.
 The floor plane is z=0; the grey cylinder beside the model is a player (20.4 units tall, radius 4.25) for scale.
 --scale is the iqm.cfg mdlscale, so the model is shown at its in-game world size.
+--hide skips meshes that never render in-game, such as a tricollide-only collision mesh.
 """
 import math
 import os
@@ -115,9 +116,11 @@ def main():
     iqe_path, out_png = argv[0], argv[1]
     scale = float(argv[argv.index("--scale") + 1]) / 100.0 if "--scale" in argv else 1.0
     no_anim = "--no-anim" in argv
+    hide = set(argv[argv.index("--hide") + 1].split(",")) if "--hide" in argv else set()
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     joints, meshes, anims = parse_iqe(iqe_path)
+    meshes = [m for m in meshes if m["name"] not in hide]
     if not meshes:
         raise SystemExit(f"[render_preview] no meshes in {iqe_path}")
     bind = globals_of(joints, [pq_matrix(j["pq"]) for j in joints]) if joints else []

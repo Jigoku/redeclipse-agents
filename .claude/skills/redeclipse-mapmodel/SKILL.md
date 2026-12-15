@@ -1,6 +1,6 @@
 ---
 name: redeclipse-mapmodel
-description: Builds, rigs, animates, previews, and compiles procedural mapmodels into binary .iqm format with an iqm.cfg that reuses existing Red Eclipse data/ textures. Use whenever asked to create, rig, or animate a 3D mapmodel, trap, door, moving obstacle, or static prop for Red Eclipse.
+description: Builds, rigs, animates, previews, and compiles procedural mapmodels into binary .iqm format with an iqm.cfg that reuses existing Red Eclipse data/ textures. It can also add animation to existing models. Use whenever asked to create, rig, or animate a 3D mapmodel, trap, door, moving obstacle, or static prop for Red Eclipse, or to animate a mapmodel that already ships.
 ---
 
 # Red Eclipse mapmodel pipeline (Blender -> IQE -> IQM)
@@ -107,7 +107,8 @@ player-sized cylinder stands beside the model. View the PNG and check:
 - Materials are split as you intended.
 - Moving parts are big enough to read. A near-cubic block turning about its own edge looks
   like it barely moved.
-Fix the build script and repeat. Use `--no-anim` for a single bind-pose image.
+Fix the build script and repeat. Use `--no-anim` for a single bind-pose image, and
+`--hide collide` to skip meshes that never render (for example a `tricollide` collision mesh).
 
 ## 5. Compile
 ```bash
@@ -171,6 +172,26 @@ omit every `iqmanim`.
    ```
    `MDLTEST iqm` with no other lines means it loaded. A model staged outside `data/` can be
    loaded by adding `-p<dir that contains <pack>/<name>>`.
+
+## 6c. Animating an existing model
+When the request changes a model that already ships, such as "add a breathing animation to
+misc/alien_egg":
+- **It may already be in maps.** Run `grep -l '<pack>/<name>' data/maps/*.cfg`. Binding to
+  `mapmodel` changes every placed copy. Ask whether to do that, or to bind the anim to
+  `walk forward` (opt-in through the entity's `anim` attribute), or to make a new model.
+- **Format order:** the engine tries `md2`, `md3`, `md5`, `obj`, `smd`, then `iqm` configs, and
+  the first that loads wins. Converting an OBJ means removing its `obj.cfg` (and the one in
+  every LOD folder). Leave the `.obj` files as source.
+- **Keep it in place exactly.** The OBJ loader shows a vertex `(x,y,z)` at `(z,-x,y)`. After
+  Blender's OBJ import, rotate the meshes 90° about Z, then check that the converted vertices
+  match the originals. Keep the original `mdlscale` and every other setting, so the model looks
+  and sits exactly as before.
+- **Carry everything over:** the LOD folders (`mdllodpixels`, each with its own cfg and the same
+  rig), and collision meshes. `objtricollide collide` becomes `iqmtricollide collide`, with the
+  mesh weighted fully to `Root` and a material named `collide`.
+- **The IQM loader ignores bone scale**, so a swell or pulse can't scale a bone. Instead, push a
+  few bones outward from the centre and weight each vertex by its direction from the centre.
+  Keep the underside on `Root` so the base doesn't lift off the floor.
 
 ## 7. Hand-off
 Report to the user:

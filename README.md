@@ -5,7 +5,7 @@
 
 | Command | What it does |
 |---|---|
-| `/redeclipse-mapmodel` | Builds, rigs, animates, previews, compiles and checks mapmodels (props, doors, traps, moving obstacles, static props) as `.iqm` with an `iqm.cfg` |
+| `/redeclipse-mapmodel` | Builds, rigs, animates, previews, compiles and checks mapmodels (props, doors, traps, moving obstacles, static props) as `.iqm` with an `iqm.cfg`. It can also add animation to models that already ship. |
 
 ## Install
 
@@ -59,6 +59,11 @@ What it does:
 6. **Reports** paths, sizes, pivots, timings and collision. It also says how to use the model:
    append `mapmodel "<pack>/<name>"` to the map's `.cfg`.
 
+To **animate an existing model**, name it (`add a breathing animation to misc/alien_egg`). The
+skill first checks which maps already use it and asks how the change should apply. It converts
+OBJ models to IQM without moving a single vertex, and carries over detail levels, collision
+meshes and every config setting.
+
 Each `data/<pack>` is a separate git submodule, so commit new models in that pack's repo.
 
 ### Bundled scripts
@@ -68,7 +73,7 @@ All in `.claude/skills/redeclipse-mapmodel/scripts/`, and usable on their own:
 | Script | Run with | Purpose |
 |---|---|---|
 | `export_iqe.py` | imported inside Blender | Exports meshes, armature and actions to `.iqe`, one mesh per material. Static props work too. Includes `set_linear()` for constant-speed loops. |
-| `render_preview.py` | `blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim]` | Renders the contact sheet from the exported file |
+| `render_preview.py` | `blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide collide]` | Renders the contact sheet from the exported file. `--hide` skips meshes that never render, such as collision meshes. |
 | `check_cfg.py` | `python3 check_cfg.py data/<pack>/<name>` | Checks an `iqm.cfg` the way the engine reads it. Missing textures are silent in-game, so check here. |
 
 ## Examples
@@ -76,6 +81,7 @@ All in `.claude/skills/redeclipse-mapmodel/scripts/`, and usable on their own:
 - [`examples/clawd`](examples/clawd): an animated Claude Code mascot made with `/redeclipse-mapmodel`. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
 - [`examples/ventfan`](examples/ventfan): a 32-unit spinning vent fan trap textured with existing `dc` metals and a hazard ring. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
 - [`examples/blastdoor`](examples/blastdoor): a sliding blast door that opens when triggered, with collision timed to the trigger. It includes the build script, the compiled model, `iqm.cfg` and the preview sheet.
+- [`examples/alien_egg`](examples/alien_egg): a breathing animation added to the shipped `misc/alien_egg`, converted from OBJ to IQM with its detail levels and collision mesh intact. It includes the conversion script, the converted model and the preview sheet.
 
 ## Adding skills
 
@@ -84,4 +90,5 @@ the `/<name>` command. Pull requests are welcome.
 
 ## License
 
-zlib, see [LICENSE](LICENSE).
+zlib, see [LICENSE](LICENSE). The exception is `examples/alien_egg`'s model files, which are
+adapted from a CC BY 4.0 asset (see its README).
