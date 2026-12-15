@@ -1,4 +1,4 @@
-# redeclipse-agents
+<img width="1920" height="1440" alt="image" src="https://github.com/user-attachments/assets/2808acf5-c848-4fee-a29e-e162c28de950" /># redeclipse-agents
 
 [Claude Code](https://claude.com/claude-code) agent skills for working on
 [Red Eclipse](https://github.com/redeclipse/base).
@@ -37,9 +37,10 @@ Describe the model. The skill infers or asks about what it needs: behaviour, siz
 and which `data/<pack>` it goes in.
 
 ```
-/redeclipse-mapmodel a spinning fan blade trap for a vent, 32 units across, in the dziq pack
+/redeclipse-mapmodel an animated claude code mascot
+/redeclipse-mapmodel a spinning fan blade trap for a vent, 32 units across
 /redeclipse-mapmodel a sliding blast door that opens when triggered
-/redeclipse-mapmodel a static stack of crates using existing metal textures
+/redeclipse-mapmodel add a breathing animation to misc/alien_egg
 ```
 
 Claude Code also picks the skill on its own when you ask for a mapmodel in plain words.
