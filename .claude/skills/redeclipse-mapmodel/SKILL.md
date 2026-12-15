@@ -73,7 +73,8 @@ Write `$SCRATCH/build_<name>.py` and run `blender --background --python $SCRATCH
      opposite signs, so check the direction in the preview.
    - Rigid parts: put each part's vertices in a vertex group named after its bone, with weight
      1.0, and add an Armature modifier. Separate objects are fine: pass them all as a list.
-     The exporter warns about vertices with no weight.
+     The exporter warns about vertices with no weight. Assign groups *after* applying booleans or
+     other modifiers that add vertices, because new vertices get no weight.
 6. **Actions:** one `bpy.data.actions` entry per state (`open`, `close`, `spin`). Key with
    `pose_bone.keyframe_insert(...)` while that action is assigned. Set `act.use_fake_user = True`.
    - Constant-speed motion (spinners, conveyors) needs `set_linear(act)` from `export_iqe`.
