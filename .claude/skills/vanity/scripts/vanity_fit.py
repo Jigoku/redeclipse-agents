@@ -114,7 +114,7 @@ def main():
         with open(extra_objs[-1], "w") as fh:
             fh.writelines("v %.4f %.4f %.4f\n" % p for p in hp)
             fh.writelines("f %d %d %d\n" % (t[0] + 1, t[2] + 1, t[1] + 1) for t in ht)
-    r = subprocess.run(["blender", "--background", "--python", os.path.join(HERE, "fit_render.py"), "--",
+    r = subprocess.run(["blender", "--background", "-noaudio", "--python", os.path.join(HERE, "fit_render.py"), "--",
                         body_obj, van_obj, os.path.abspath(out_png)] + extra_objs, capture_output=True, text=True)
     for line in r.stdout.splitlines():
         if line.startswith("[fit]"):

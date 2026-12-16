@@ -38,7 +38,11 @@ def run(repo, script, roots=(), client=None, name="preview", keep=False, timeout
     """Run the client with `script` (cubescript; times in it count from launch, and it must end by
     echoing DONE and quitting). Returns (home, log text); screenshots land in home/shots/."""
     home = tempfile.mkdtemp(prefix="re_preview_")
+    # silent: init.cfg runs before the sound device opens (main.cpp), so not even the menu music starts
+    with open(os.path.join(home, "init.cfg"), "w") as fh:
+        fh.write("soundmastervol 0\n")
     with open(os.path.join(home, "autoexec.cfg"), "w") as fh:
+        fh.write("soundmastervol 0\n")
         fh.write(f'playername "{name}"\n')    # a named player gets no first-run welcome
         fh.write("cursorblend 0\n")            # and no mouse pointer in the shots
     with open(os.path.join(home, "preview.cfg"), "w") as fh:

@@ -42,6 +42,26 @@ texture spoils the team colours (gold times blue is muddy), so keep it pale. The
 `mdlmaterial 3`: gold in free-for-all, and blue or red for the teams. Check with `team=0`, `1` and
 `2` in `vanity_shots.py`.
 
+## The wearer's pattern (mixer)
+The pattern a player picks (`playermixer`, the `addmixer` list in `data/mixers/package.cfg`) is a
+**mixer**: an RGBA texture in the body's UV layout whose channels choose, per pixel, the body,
+accent, team and weapon colours in order (the `x` option in `config/glsl/model.cfg`: a channel at 0
+takes its colour, at 1 leaves what's under it). A vanity can wear the same pattern:
+- `mdlmixer 2` lets the skin take the instance's mixer even though the vanity isn't the first
+  model drawn (`skin::mixertex()` and `setmixer()` in `src/engine/animmodel.h`); `mdlmixer 1` only
+  lets the player's own model take it. The default heads use 2.
+- `iqmmixertex * "/actors/player/mixer.png"` is the fallback when the instance has none.
+- The mixer is **sampled at the vanity's own UVs**, so lay its UVs over the part of the body's
+  layout the pattern should continue from. The `plates` vanity maps each plate's faces onto the
+  strip of back beside it (spine at u≈0.503, v≈0.62 at the neck to 0.89 mid-back, ≈0.038 u a unit
+  across), so stripes run from the back into the plates. Read the body's UVs and posed positions
+  from `actors/player/male/RE_Player_male.iqm` and `player_tags.py --obj` (same vertex order).
+- The diffuse shares those UVs: paint it pale, as the mixer multiplies it by the colours. Leave
+  `mdlmaterial` out; the mixer's channels replace it.
+- The menu thumbnail has no mixer, so it shows the bare diffuse.
+- Shoot it with `vanity_shots.py ... "<name>:mixer=tiger"`. In the back region, `split` has the
+  most team channel, so use it with `team=1` and `2`.
+
 ## Animated skins: composites (`UI::composite` in `src/engine/ui.cpp`)
 A skin can be a texture the engine draws every frame from a UI shader. Use
 `"<comp:DELAY,SIZE,BPP>NAME [ARGS]"` in `iqmskin` like any texture (the plasma rifle's screen and the

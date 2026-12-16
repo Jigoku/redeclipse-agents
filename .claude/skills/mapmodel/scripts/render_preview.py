@@ -1,12 +1,14 @@
 """Render a contact sheet of an exported .iqe, as the engine would pose it.
 
-blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide a,b]
+blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide a,b] [--close]
 
 Tiles, left to right then down: the bind pose, then the first, middle and last frame of
 every animation (the order is printed). Each mesh/material group gets its own colour.
 The floor plane is z=0; the grey cylinder beside the model is a player (20.4 units tall, radius 4.25) for scale.
 --scale is the iqm.cfg mdlscale, so the model is shown at its in-game world size.
 --hide skips meshes that never render in-game, such as a tricollide-only collision mesh.
+--close is for vanities and other small parts: no floor or player, the camera framed on the model
+alone, and the bind pose from four sides (iso, +X, -Y, +Z) before any anim tiles.
 """
 import math
 import os
@@ -117,6 +119,7 @@ def main():
     scale = float(argv[argv.index("--scale") + 1]) / 100.0 if "--scale" in argv else 1.0
     no_anim = "--no-anim" in argv
     hide = set(argv[argv.index("--hide") + 1].split(",")) if "--hide" in argv else set()
+    close = "--close" in argv
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     joints, meshes, anims = parse_iqe(iqe_path)
@@ -126,18 +129,23 @@ def main():
     bind = globals_of(joints, [pq_matrix(j["pq"]) for j in joints]) if joints else []
     bind_inv = [m.inverted() for m in bind]
 
-    poses = [("bind pose", None)]
+    ISO = (1.0, -1.3, 0.8)
+    if close:
+        poses = [("bind pose, iso", None, ISO), ("bind pose, +X", None, (1, 0, 0)),
+                 ("bind pose, -Y", None, (0, -1, 0)), ("bind pose, +Z", None, (0.001, -0.001, 1))]
+    else:
+        poses = [("bind pose", None, ISO)]
     if not no_anim:
         for a in anims:
             n = len(a["frames"])
             for f in sorted({0, n // 2, n - 1}):
-                poses.append((f"{a['name']} frame {f}/{n - 1}", a["frames"][f]))
+                poses.append((f"{a['name']} frame {f}/{n - 1}", a["frames"][f], ISO))
 
     # Pose every tile first so all tiles share one camera framing.
     posed = []
     lo = mathutils.Vector((math.inf,) * 3)
     hi = mathutils.Vector((-math.inf,) * 3)
-    for label, frame in poses:
+    for label, frame, view in poses:
         skin = [g @ bi for g, bi in zip(globals_of(joints, [pq_matrix(pq) for pq in frame]), bind_inv)] if frame else None
         positions = [posed_positions(m, skin) for m in meshes]
         for pos in positions:
@@ -145,7 +153,7 @@ def main():
                 for i in range(3):
                     lo[i] = min(lo[i], p[i] * scale)
                     hi[i] = max(hi[i], p[i] * scale)
-        posed.append((label, positions))
+        posed.append((label, positions, view))
 
     size = hi - lo
     print(f"[render_preview] bounds over all tiles, world units at mdlscale {scale * 100:g}: "
@@ -153,27 +161,32 @@ def main():
           f"size {tuple(round(c, 2) for c in size)}")
     print(f"[render_preview] size in player heights: {tuple(round(c / PLAYER_HEIGHT, 2) for c in size)}")
 
-    player_x = hi.x + PLAYER_RADIUS * 3
-    add_player(player_x)
-    flo = mathutils.Vector((min(lo.x, player_x - PLAYER_RADIUS), min(lo.y, -PLAYER_RADIUS), min(lo.z, 0)))
-    fhi = mathutils.Vector((player_x + PLAYER_RADIUS, max(hi.y, PLAYER_RADIUS), max(hi.z, PLAYER_HEIGHT)))
+    if close:
+        flo, fhi = lo.copy(), hi.copy()
+    else:
+        player_x = hi.x + PLAYER_RADIUS * 3
+        add_player(player_x)
+        flo = mathutils.Vector((min(lo.x, player_x - PLAYER_RADIUS), min(lo.y, -PLAYER_RADIUS), min(lo.z, 0)))
+        fhi = mathutils.Vector((player_x + PLAYER_RADIUS, max(hi.y, PLAYER_RADIUS), max(hi.z, PLAYER_HEIGHT)))
     centre = (flo + fhi) * 0.5
-    radius = max((fhi - flo).length * 0.5, 1.0)
+    radius = max((fhi - flo).length * 0.5, 0.05 if close else 1.0)
 
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     bpy.context.collection.objects.link(cam)
-    view = mathutils.Vector((1.0, -1.3, 0.8)).normalized()
-    cam.location = centre + view * radius * 3.2
-    cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    def aim(view):
+        cam.location = centre + mathutils.Vector(view).normalized() * radius * (3.4 if close else 3.2)
+        cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    aim(ISO)
     cam.data.lens = 50
     cam.data.clip_end = radius * 20
 
     # Floor at z=0: a floor-standing model should rest on it, not sink or float.
-    span = (fhi - flo).length * 1.5
-    bpy.ops.mesh.primitive_plane_add(size=span, location=(centre.x, centre.y, 0))
-    floor_mat = bpy.data.materials.new("floor")
-    floor_mat.diffuse_color = (0.55, 0.55, 0.5, 1.0)
-    bpy.context.object.data.materials.append(floor_mat)
+    if not close:
+        span = (fhi - flo).length * 1.5
+        bpy.ops.mesh.primitive_plane_add(size=span, location=(centre.x, centre.y, 0))
+        floor_mat = bpy.data.materials.new("floor")
+        floor_mat.diffuse_color = (0.55, 0.55, 0.5, 1.0)
+        bpy.context.object.data.materials.append(floor_mat)
 
     scene = bpy.context.scene
     scene.world = bpy.data.worlds.new("bg")
@@ -192,7 +205,8 @@ def main():
     sheet = np.ones((rows * TILE_H, cols * TILE_W, 4), dtype=np.float32)
     sheet[..., :3] = BACKGROUND
     tmp = tempfile.mkdtemp()
-    for i, (label, positions) in enumerate(posed):
+    for i, (label, positions, view) in enumerate(posed):
+        aim(view)
         objs = build_objects(meshes, positions, scale)
         scene.render.filepath = os.path.join(tmp, f"tile{i}.png")
         bpy.ops.render.render(write_still=True)

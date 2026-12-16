@@ -26,7 +26,7 @@ Read these when the task needs them:
 `$SCRATCH`, as the mapmodel skill shows), Python 3 and Pillow. The engine previews need a built
 client (`src/redeclipse_linux`). They load no map and take 5 to 30 s, with a full-screen window.
 
-## 1. Plan, then wait for review
+## 1. Plan
 Work out the following, and ask only about what you can't infer:
 - **What** it is.
 - **Zone and tag.** Pick the zone by what the item would clash with.
@@ -34,11 +34,14 @@ Work out the following, and ask only about what you can't infer:
 - **style:** anything on the head is style 4 and must fit every head. Use style 2 if male and
   female differ a lot, and style 1 only for privilege badges.
 - **Animation:** is it animated, and on which player anims?
-- **Colour:** fixed, or tinted by the body, accent, team or weapon colour, and does it glow?
+- **Colour:** fixed, tinted by the body, accent, team or weapon colour, or patterned like the
+  wearer's body (their mixer), and does it glow?
 - **The variant folders, files and `mkvanity` line.** The folder is `data/vanities/<name>`
   (lowercase, no spaces), so check the name isn't taken.
 
-Write this to `$SCRATCH/PLAN.md` and give the user its full path. **Stop until they approve it.**
+Write this to `$SCRATCH/PLAN.md`. **Don't stop here:** go straight on to build it (sections 3 to 5)
+so the plan reaches review with its Blender preview and fit sheets. Stop early only for a question
+the build can't go ahead without (which zone, what it should look like), and ask it then.
 
 ## 2. Rules that fail silently
 - **A tag the player lacks, or a variant folder that's missing, draws nothing.** A style-4 item
@@ -97,7 +100,7 @@ export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...]
   variant's cfg reference them with `../`. Compile with
   `iqm $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
 
-## 5. Stage, configure, fit, then wait for review
+## 5. Stage, configure, preview and fit in Blender, then wait for review
 Stage outside the submodule until it's right: `$SCRATCH/stage/vanities/<name>/...`, plus a copy of
 `package.cfg` with your `mkvanity` line appended. Every script takes `-p $SCRATCH/stage` and
 prefers the staged files. Copy the cfg settings of a similar shipped vanity:
@@ -127,10 +130,21 @@ Fix it per variant with `mdltrans`, `mdlscale` and `mdlroll`. Other heads differ
 (`head/trooper` and `head/giraffe` are larger). Check animated poses too: `jump`, `run forward`,
 `crouch` and `power slide`.
 
-**Then stop for review.** Give the user the full path of each variant's fit sheet and the animated
-poses you checked, and **wait until they approve them** before section 6. Don't write into
-`data/vanities` or `package.cfg`, or run `vanity_shots.py` or `vanity_thumbs.py`, before then. If a
-later fix changes the mesh or a variant's placement, refit and get it approved again.
+**Preview the mesh on its own** (the fit sheet draws it in flat orange at body scale, too small to
+judge its shape):
+```bash
+blender --background -noaudio --python $MSKILL/scripts/render_preview.py -- \
+    $SCRATCH/<name>.iqe $SCRATCH/<name>_preview.png --scale 100 --no-anim 2>&1 | grep -E '^\[|Error|Traceback'
+```
+Drop `--no-anim` for an animated vanity, so the sheet shows its actions. Render each LOD's `.iqe`
+too. Look at the silhouette, the bevels and thickness, the material split and the LOD's shape.
+
+**Then stop for review, with everything from Blender at once.** Give the user the full paths of:
+`PLAN.md`, the mesh preview sheet (and each LOD's), each variant's fit sheet and the animated poses
+you checked. Include the triangle counts and the staged files. **Wait until they approve them**
+before section 6. Don't write into `data/vanities` or `package.cfg`, or run `vanity_shots.py`,
+`vanity_thumbs.py` or anything else that opens the game, before then. If a later fix changes the
+mesh or a variant's placement, rerender the preview and fit sheets and get them approved again.
 
 ## 6. Verify
 1. `python3 $VSKILL/scripts/check_vanity.py <name> -p $SCRATCH/stage` checks the package.cfg entry,
@@ -145,7 +159,8 @@ later fix changes the mesh or a variant's placement, refit and get it approved a
        "<name>" "<name>:body=female,yaw=90" "head/trooper+<name>:yaw=200" "<name>:gif,dur=2000,frames=20"
    ```
    This catches textures, masks, glow, tints and lighting, which the fit can't. For a team-tinted
-   item, shoot `team=0`, `1` and `2`. A composite skin needs a GIF of 20 frames or more. The
+   item, shoot `team=0`, `1` and `2`. For one that inherits the wearer's pattern (`mdlmixer 2`),
+   shoot a few patterns with `mixer=` (tiger, bands, zebra, and `split` with each team). A composite skin needs a GIF of 20 frames or more. The
    preview's light is flat, and bloom in game makes glow brighter.
 3. **Set the menu thumbnail** (mkvanity's preview offset and orient). Compare candidates with
    shipped items of the same zone, and put the best in the mkvanity line:
@@ -159,7 +174,8 @@ later fix changes the mesh or a variant's placement, refit and get it approved a
 - Find every folder first with `check_vanity.py <ref>`. A cfg change applies to one head or body.
   A mesh change applies to every variant that loads it.
 - Refit each variant with `vanity_fit.py`. Change only that variant's offsets, and keep `proj/` in
-  step. Show the refit sheets and wait for approval before the engine shots, as in section 5.
+  step. Show the refit sheets (and a mesh preview if the mesh changed) and wait for approval before
+  the engine shots, as in section 5.
 - To animate it, rebuild the mesh with a rig (convert the existing geometry as
   `$MSKILL/reference/existing-models.md` does for OBJs, or rebuild it), then bind `iqmanim` in
   **every** variant cfg.
@@ -171,6 +187,6 @@ later fix changes the mesh or a variant's placement, refit and get it approved a
   support.
 - Report the texture paths, the tint slots and how it looks in free-for-all and team games, the
   anim bindings, and the size.
-- Show the fit sheet, the shots and the menu thumbnail.
+- Show the mesh preview, the fit sheets, the shots and the menu thumbnail.
 - **Leave the files uncommitted.** Ask before creating a branch, committing or pushing, in base
   or in the `data/vanities` submodule.

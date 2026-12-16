@@ -52,11 +52,12 @@ in plain words.
 What it does:
 
 1. **Plans** first: it writes what it will build (behaviour, size, mounting, parts, anims,
-   textures, files) to a `PLAN.md` in its scratch folder, and waits for you to review it.
+   textures, files) to a `PLAN.md` in its scratch folder, then goes on to build it, so you
+   review the plan and its Blender preview together.
 2. **Builds** the model in headless Blender at true world size (a player is 20.4 units tall).
 3. **Rigs and animates** each part on its own bone, at its real pivot.
 4. **Previews** a contact sheet of every animation, with a player-sized figure for scale, and
-   waits for you to approve it before anything goes into `data/` or the game.
+   waits for you to approve it and the plan before anything goes into `data/` or the game.
 5. **Compiles** to `.iqm` and writes `iqm.cfg`, reusing textures from `data/` and binding the
    engine anims (`mapmodel`, `trigger on`, `trigger off`, `walk forward`).
 6. **Checks** the config, then renders the model in the engine.
@@ -76,6 +77,7 @@ In `.claude/skills/mapmodel/scripts/`:
 - **`export_iqe.py`**: imported inside Blender. Exports meshes, armature and actions to `.iqe`, one
   mesh per material, and has `set_linear()` for constant-speed loops.
 - **`render_preview.py`**: a Blender contact sheet of every anim, with a player-sized figure.
+  `--close` frames a small model (a vanity) alone, from four sides.
 - **`check_cfg.py`**: checks an `iqm.cfg` and its LODs as the engine reads them. A missing texture
   fails silently in game, so this is the place it shows up.
 
@@ -92,19 +94,22 @@ In `.claude/skills/mapmodel/scripts/`:
 
 What it does:
 
-1. **Plans** first, in a `PLAN.md` you review: zone, tag, which heads and bodies it fits, colours
-   and anims.
+1. **Plans** first, in a `PLAN.md`: zone, tag, which heads and bodies it fits, colours
+   (including the wearer's pattern) and anims. It goes on to build it, so you review the plan with
+   its Blender previews.
 2. **Reads the tags** on the posed player (`player_tags.py`) and models the item in place in
    Blender, against the real body and head.
 3. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
    or privilege, plus `proj/` for the copy thrown off on a headshot), and the `mkvanity` line.
-4. **Fits** each variant on its body and head (`vanity_fit.py`), so clipping shows before the game
-   runs, and waits for you to approve the fit sheets before anything goes into `data/vanities` or
+4. **Previews** the mesh on its own (`render_preview.py --close`) and **fits** each variant on its
+   body and head (`vanity_fit.py`), so clipping shows before the game runs, then waits for you to
+   approve the plan, the preview and the fit sheets before anything goes into `data/vanities` or
    the game.
 5. **Checks** that every folder the engine looks up exists and that every texture resolves
    (`check_vanity.py`). A missing vanity draws nothing, with no error.
 6. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`),
-   in free-for-all and on each team when it takes the team colour.
+   in free-for-all and on each team when it takes the team colour, and with a few patterns
+   (`mixer=`) when it inherits the wearer's.
 7. **Sets the menu thumbnail**, drawn as the vanity menu draws it (`vanity_thumbs.py`), beside
    shipped items of the same zone.
 

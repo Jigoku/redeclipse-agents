@@ -18,7 +18,7 @@ reason or source. For a model that already ships, read `reference/existing-model
 - The `iqm` compiler: `command -v iqm`. If it's missing, run `git clone --depth 1
   https://github.com/lsalzman/iqm "$SCRATCH/iqm" && make -C "$SCRATCH/iqm"` and use `$SCRATCH/iqm/iqm`.
 
-## 1. Plan, then wait for review
+## 1. Plan
 Work out the following, and ask only about what you can't infer:
 1. **Behaviour:** a static prop, an always-looping model (`mapmodel` anim), or a trigger-driven
    one (`trigger on`/`trigger off`).
@@ -31,7 +31,10 @@ Work out the following, and ask only about what you can't infer:
 5. Parts and materials, bones and pivots, actions and their engine bindings, textures, collision,
    and every file to add or change.
 
-Write this to `$SCRATCH/PLAN.md` and give the user its full path. **Stop until they approve it.**
+Write this to `$SCRATCH/PLAN.md`. **Don't stop here:** go straight on to build it and render the
+Blender preview (sections 2 to 4), so the plan reaches review with its preview sheet. Stop early
+only for a question the build can't go ahead without (which pack, what it should look like), and
+ask it then.
 
 ## 2. Rules that fail silently
 - **The origin is the entity position.** For a floor prop, put the origin at the base centre with
@@ -90,8 +93,9 @@ poses, that the model rests on the floor at the right size, the material split, 
 parts move visibly. `--no-anim` gives a single bind-pose image. `--hide collide` skips meshes that
 never render.
 
-**Then stop for review.** Give the user the sheet's full path, with the triangle count, size and
-anim timings from the export summary, and **wait until they approve it** before section 5. Don't
+**Then stop for review, with the plan and the preview together.** Give the user the full paths of
+`PLAN.md` and the sheet, with the triangle count, size and anim timings from the export summary,
+and **wait until they approve them** before section 5. Don't
 compile into `data/` or start the engine before then. If a later fix changes the geometry, pivots
 or anims, rerender the sheet and get it approved again.
 

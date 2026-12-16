@@ -6,7 +6,9 @@ description: Renders Red Eclipse models in the engine: menu-style thumbnails wit
 # Engine previews
 
 Run from the root of a redeclipse-base clone with a built client (`src/redeclipse_linux`) and
-Pillow. A game window opens while a script runs. Scripts are in `.claude/skills/preview/scripts/`
+Pillow. A game window opens while a script runs, with the sound muted (`engine_preview.py` sets
+`soundmastervol 0` in the client's throwaway home, in `init.cfg`, which loads before the sound device
+opens). Scripts are in `.claude/skills/preview/scripts/`
 (`$PSKILL` below). Write output to the scratch folder (`$SCRATCH`). `-p DIR` adds a data root,
 searched before `data/`, for staged models. Each script prints its full options with `-h`.
 View every image it writes.
