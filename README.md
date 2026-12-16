@@ -102,7 +102,9 @@ What it does:
 3. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
    or privilege, plus `proj/` for the copy thrown off on a headshot), and the `mkvanity` line.
 4. **Previews** the mesh on its own (`render_preview.py --close`) and **fits** each variant on its
-   body and head (`vanity_fit.py`), so clipping shows before the game runs, then waits for you to
+   body and head (`vanity_fit.py`), so clipping shows before the game runs. For an item lying on
+   the skin, it measures how far the body slides under it in each weapon pose (`tag_drift.py`):
+   the menu's idle pose hides that. Then it waits for you to
    approve the plan, the preview and the fit sheets before anything goes into `data/vanities` or
    the game.
 5. **Checks** that every folder the engine looks up exists and that every texture resolves

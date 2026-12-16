@@ -33,7 +33,9 @@ Work out the following, and ask only about what you can't infer:
 - **cond:** is it hidden in first person, and thrown off on a headshot or obliteration?
 - **style:** anything on the head is style 4 and must fit every head. Use style 2 if male and
   female differ a lot, and style 1 only for privilege badges.
-- **Animation:** is it animated, and on which player anims?
+- **Animation:** is it animated, and on which player anims? For an item that lies on the back or
+  chest along a line, how it follows the weapon poses (`tag_drift.py`): per-weapon corrective
+  poses, a compromise offset, or keeping it off the body.
 - **Colour:** fixed, tinted by the body, accent, team or weapon colour, or patterned like the
   wearer's body (their mixer), and does it glow?
 - **The variant folders, files and `mkvanity` line.** The folder is `data/vanities/<name>`
@@ -52,6 +54,10 @@ the build can't go ahead without (which zone, what it should look like), and ask
   **The IQM loader ignores bone scale.**
 - **On an attached model, mdlroll turns about the tag's X axis and mdlpitch about its Y axis.**
   `mdlscale 100` is world units: the player's own scale doesn't apply.
+- **The skin slides under a rigid vanity in a match.** It's rigid on its tag's bone, but weapon
+  poses drag the back and chest sideways by up to 0.6 units against it, while the menu's idle pose
+  shows it lined up. Run `tag_drift.py` on anything that sits on the skin along a line (spine
+  plates, stripes, straps): `reference/package.md`, "Skin that moves under a rigid vanity".
 - `data/vanities` is **its own git submodule**.
 
 ## 3. Tags on the player
@@ -128,7 +134,8 @@ This renders front, left, back and top views (body grey, head blue, vanity orang
 placed bounds and the height above the tag. Look for clipping, floating and which way it faces.
 Fix it per variant with `mdltrans`, `mdlscale` and `mdlroll`. Other heads differ a lot
 (`head/trooper` and `head/giraffe` are larger). Check animated poses too: `jump`, `run forward`,
-`crouch` and `power slide`.
+`crouch` and `power slide`. For an item on the skin, run
+`python3 $VSKILL/scripts/tag_drift.py vanities/<name> -p $SCRATCH/stage` and put its table in the review.
 
 **Preview the mesh on its own** (the fit sheet draws it in flat orange at body scale, too small to
 judge its shape):

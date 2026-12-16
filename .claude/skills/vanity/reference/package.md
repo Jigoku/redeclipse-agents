@@ -63,6 +63,33 @@ A vanity has no state of its own: it plays the anim **named like the player's cu
 - `wings1` binds `"jump|boost forward|..."` to a flap. `rat` binds `idle` and `crouch`.
 - Anims it doesn't bind show the bind pose. **The IQM loader ignores bone scale.**
 
+## Skin that moves under a rigid vanity
+A vanity is rigid on its tag's bone, but the skin under it is usually weighted to several bones, so
+it slides against the vanity as the player animates. Nothing in the menu shows it: the menu and
+`vanity_fit.py` default to idle, where it lines up.
+- `iqmanimpart ribs` in `actors/player/player.cfg` splits the skeleton: in a match the weapon's anim
+  (the primary anim, `mdl.anim = weaptype[weap].anim + state` in `game.cpp`) drives `ribs`, the
+  shoulders, arms and head, and the movement anim (the secondary, `<<ANIM_SECONDARY`) drives
+  `spine`, `hips` and legs.
+- The back's centre line is about 3/4 `ribs` and up to 1/4 each shoulder from the shoulder blades up,
+  and mostly `spine` and `hips` below. Weapon poses move the shoulders unevenly (the gun arm
+  forward), so at `tag_wings` the upper back slides sideways against the tag: about +0.2 (pistol,
+  plasma: towards the player's right, so from behind a centred item looks left of the spine), 0
+  (rifle, zapper, minigun, trident), -0.3 (claw), -0.4 to -0.6 (smg, shotgun, flamer), -0.5 to -0.9
+  (eclipse), in the tag's x. No one fixed placement is centred for every weapon.
+- It matters for anything that sits **on** the skin along a line or edge the eye can check (plates
+  or spikes down the spine, a stripe, a strap). Items that stand off the body (wings, a backpack,
+  a sword) or are round hide it. Measure it with `tag_drift.py`, and say so in the plan.
+- A vanity can follow it: with one anim part it plays the player's **primary** anim when it binds
+  that name (the weapon's: `pistol`, `pistol primary`, `smg reload`... from `animnames[]`), and
+  falls back to the secondary (movement: `idle`, `jump`...) when it doesn't, or when the
+  secondary's spec has a higher priority (`calcanim()` in `src/engine/animmodel.h`). So a rig with
+  one root bone and a held pose per weapon, bound to all of that weapon's names, can shift and tilt
+  it by what `tag_drift.py` reports (mean x, and x low/high for the tilt). Unbound weapon states
+  fall back to the movement anim, so bind every state of a weapon or the item pops while it
+  fires or reloads. The lower back follows the movement anim instead, which the same vanity can't
+  correct at the same time, so keep such items above the bottom of the ribs.
+
 ## LODs
 `mdllodpixels lod1 N` in a variant's cfg loads `<variant>/lod1/iqm.cfg` and draws it once the
 vanity is under N pixels wide. Shipped vanities use 128 to 192 for lod1 and about 64 for lod2.
