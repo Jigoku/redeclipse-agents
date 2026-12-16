@@ -107,7 +107,9 @@ default `head/default`). The body mesh's own head is hidden under the head vanit
 ## 3. Pin down the request
 Infer or ask: **what** it is; **zone and tag**; **cond** (hide in first person? thrown off?);
 **style** (anything on the head is style 4 and must fit every head; style 2 if male and female
-differ a lot; style 1 only for privilege badges); **animated or not**, and on which player anims.
+differ a lot; style 1 only for privilege badges); **animated or not**, and on which player anims;
+**colour**: fixed, or tinted by the player's body, accent, team or weapon colour (section 5), and
+whether it glows.
 The folder is `data/vanities/<name>` (lowercase, no spaces). Check that the name isn't taken.
 
 ## 4. Build in Blender, in place
@@ -156,6 +158,42 @@ Textures: the mapmodel skill's path rules hold. A plain path is relative to this
 `/vanities/...` is relative to `data/`. Mask channels are R spec, G glow, B envmap. Every `proj/iqm.cfg`
 is the same file with one more `../` on each path.
 
+**Colour: player, team and weapon tints** (`getplayermaterials` in `src/game/game.cpp`, the model
+fragment shader in `config/glsl/model.cfg`). Every player carries four colour slots, which its
+vanities share:
+
+| slot | colour | in free-for-all | in team games |
+|---|---|---|---|
+| 1 | body (the player's chosen colour) | that colour | that colour |
+| 2 | accent (their second colour) | that colour | that colour |
+| 3 | team | neutral **mid grey, 0x808080** (`teamneutralcolour`) | alpha 0x3030F0, omega 0xF03030 |
+| 4 | the weapon held (its colour, dimmed as the clip empties) | | |
+| 0 | none: white, so the texture shows as it is | | |
+
+(Players can remap slots 1 to 3 with their `playertone*` settings, and prize and hacked players
+pulse in place of them, so treat these as the defaults.) `mdlmaterial a b c split` picks up to three
+slots, and the **mask's alpha** chooses between them per pixel: the "palette" areas. The texture
+(`diff`/`skin`) is **multiplied** by the chosen colour, so paint palette areas pale or white:
+- `mdlmaterial a` or `mdlmaterial a b` (split 0): alpha 255 takes slot a, alpha 0 slot b, with a smooth
+  blend between them. With no mask, or mask alpha 255 everywhere, the whole item takes slot a.
+- `mdlmaterial a b c 0.5` (the body-style split): alpha 255 takes a, alpha 128 takes c, alpha 0 takes b.
+- `mdlmaterial 0` (or leaving it out): no tint.
+- The glow (mask G) is the tinted colour times the glow scale, so a glowing palette area glows in
+  that colour. `mdlglow percent max pulse` scales and pulses it (`pulse` in cycles per second:
+  0.5 is one cycle in 2 s). Where mask G is full, 100% or more is fully emissive, unlit.
+- An envmap (mask B with `iqmenvmap`) mixes the sky's reflection into the colour **before** the glow,
+  which greys a glowing tint out. Leave B at 0 on anything that should glow a clean colour.
+- `mdlcolor -1` takes the instance's colour (the preview tint, fading): keep it.
+
+There is no condition on game mode: the same cfg draws in every game. **Team colour with its own
+look in free-for-all** works because neutral is grey: paint the palette area in the free-for-all
+colour and use slot 3. Grey (0.5) times the texture gives a darker copy of it (raise the glow or the
+texture's brightness to make up), and a saturated team colour times a pale texture still reads as the
+team's colour. A strongly saturated texture spoils the team colours (gold times blue is muddy), so
+keep it pale: the halo (`examples/halo` in redeclipse-agents) uses a gold of (1.0, 0.8, 0.42) with
+`mdlmaterial 3`, gold in free-for-all, blue and red for the teams. Check with `team=` in
+`vanity_shots.py` (section 6).
+
 **Fit each variant on its body and head** (fast, no game window):
 ```bash
 python3 $VSKILL/scripts/vanity_fit.py vanities/<name>/head/default/female $SCRATCH/fit.png -p $SCRATCH/stage \
@@ -184,8 +222,10 @@ poses too (`--anim`, for example `jump`, `run forward`, `crouch`, `power slide`)
    Each argument is one shot: the vanities to wear, joined with `+` (`head/default` is added if no
    head is given), then options: `body=`, `yaw=` (0 faces the camera, 90 shows the player's right
    side, 180 the back), `pitch=`, `aim=<zone|full>` (default the item's zone), `dist=`, `up=` (aim
-   above the tag), `anim=`, `at=`, `priv=`, `gif` with `dur=`/`frames=`, and `label=`. View every
-   image. This catches textures, masks, glow and real lighting, which the fit can't.
+   above the tag), `anim=`, `at=`, `priv=`, `team=` (0 neutral as in free-for-all, 1 alpha, 2 omega),
+   `gif` with `dur=`/`frames=`, and `label=`. View every image. This catches textures, masks, glow,
+   tints and real lighting, which the fit can't. Shoot an item tinted by the team slot with `team=0`,
+   `1` and `2`. The preview's light is flat, and bloom in game makes glow brighter than it shows.
 
 ## 7. Animating or fixing an existing vanity
 - Find every folder first: `check_vanity.py <ref>`. A cfg change applies to one head or body only.
@@ -199,5 +239,6 @@ poses too (`--anim`, for example `jump`, `run forward`, `crouch`, `power slide`)
 ## 8. Hand-off
 Report: the files added under `data/vanities/` (the submodule to commit in) and the `mkvanity` line
 added to package.cfg; zone, tag, cond and style, and what they mean for players; every variant and
-any per-variant offsets; texture paths; anim bindings (which player anims, frames, seconds, loop);
+any per-variant offsets; texture paths; which colour slots tint it and how it looks in free-for-all
+and team games; anim bindings (which player anims, frames, seconds, loop);
 and size. Note any heads it deliberately doesn't support. Show the fit sheet and the in-engine shots.

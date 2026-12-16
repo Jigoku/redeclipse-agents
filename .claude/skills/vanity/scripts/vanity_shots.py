@@ -26,6 +26,8 @@ SPEC is the vanities to wear (package.cfg refs, joined with +), then :key=value 
                   time (default 1000; make it one loop of the vanity's anim).
     priv=N        the wearer's privilege (PRIV_ order: 0 none, 1 player, 2 supporter, 3 moderator,
                   4 administrator, 5 developer, 6 founder; add 16 for local). Default 0.
+    team=N        the wearer's team (T_ order: 0 neutral, as in FFA, 1 alpha, 2 omega). Default 0.
+                  Material slot 3 (mdlmaterial) is the team's colour: neutral grey in FFA.
     label=NAME    output file name. Default from the vanities and options.
 A head vanity is added for you (head/default) unless the list has one. -p DIR adds a data root
 searched before data/ (DIR holds vanities/<ref>/...); package.cfg is read from the first root that has
@@ -109,13 +111,13 @@ def main():
             if aim is None:
                 sys.exit(f"aim: no zone {sp['aim']} (zones: {', '.join(pkg['zones'])})")
         label = sp.get("label") or "_".join(r.replace("/", "-") for r in sp["refs"]) + \
-            "".join(f"_{k}{sp[k]}" for k in ("body", "yaw", "pitch", "dist", "up", "anim", "at", "aim", "priv") if k in sp and sp[k] is not True)
+            "".join(f"_{k}{sp[k]}" for k in ("body", "yaw", "pitch", "dist", "up", "anim", "at", "aim", "priv", "team") if k in sp and sp[k] is not True)
         label = re.sub(r"[^\w.-]+", "_", label)
         gif = bool(sp.get("gif"))
         n = int(sp.get("frames", 24)) if gif else 1
         dur = float(sp.get("dur", 1000))
         state = dict(vanity=" ".join(refs), model=1 if body == "female" else 0,
-                     priv=int(sp.get("priv", 0)), anim=sp.get("anim", "idle"), yaw=(180 + float(sp.get("yaw", 30))) % 360,   # preview yaw 0 shows the back
+                     priv=int(sp.get("priv", 0)), team=int(sp.get("team", 0)), anim=sp.get("anim", "idle"), yaw=(180 + float(sp.get("yaw", 30))) % 360,   # preview yaw 0 shows the back
                      pitch=float(sp.get("pitch", -10)), aim=-1 if aim == "full" else aim, dist=float(sp.get("dist", 18)),
                      up=float(sp.get("up", 0)), at=-1 if gif else int(float(sp.get("at", 0))))
         # a GIF lets the anim play (a held time doesn't reach anims that loop) and shoots at even
@@ -130,7 +132,7 @@ def main():
         shots.append(dict(label=label, gif=gif, n=n, dur=dur / n))
 
     ui = r'''
-vs_vanity = ""; vs_model = 0; vs_priv = 0; vs_anim = "idle"; vs_at = 0
+vs_vanity = ""; vs_model = 0; vs_priv = 0; vs_team = 0; vs_anim = "idle"; vs_at = 0
 vs_yaw = 30; vs_pitch = -10; vs_aim = -1; vs_dist = 18; vs_up = 0; vs_pos = "0 0 0"
 vs_d0 = %(d0).4f; vs_ez = %(ez).4f
 newui vshots $SURFACE_FOREGROUND [
@@ -143,6 +145,7 @@ newui vshots $SURFACE_FOREGROUND [
             uiplayerpreviewcolour 0xa0a050 1
             uiplayerpreviewmixer ""
             uiplayerpreviewprivilege $vs_priv
+            uiplayerpreviewteam $vs_team
             uiplayerpreviewvanity $vs_vanity
             uiplayerpreviewanim $vs_anim $vs_at 1 0      // a time of -1 loops
         ] [
