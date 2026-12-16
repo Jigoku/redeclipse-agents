@@ -6,6 +6,7 @@
 | Command&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What it does |
 |---|---|
 | `/mapmodel` | Builds, rigs, animates and compiles mapmodels for Red Eclipse, or adds animation to models that already ship. |
+| `/vanity` | Builds, fits and animates vanities (hats, glasses, backpacks and other items players wear) for `data/vanities`, with every per-head and per-body variant the engine looks up. |
 
 | | | | |
 |:-:|:-:|:-:|:-:|
@@ -91,6 +92,30 @@ python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif"
 
 </details>
 
+## Using `/vanity`
+
+```
+/vanity a spinning halo that floats above the head
+/vanity a backpack jetpack for the Back zone
+/vanity the crown clips through the trooper head, fix it
+/vanity which vanities are missing variants?
+```
+
+What it does:
+
+1. **Reads the tags** on the posed player (`player_tags.py`) and models the item in place in
+   Blender, against the real body and head.
+2. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
+   or privilege, plus `proj/` for the copy thrown off on a headshot), and the `mkvanity` line.
+3. **Fits** each variant on its body and head (`vanity_fit.py`), so clipping shows before the game
+   runs.
+4. **Checks** that every folder the engine looks up exists and that every texture resolves
+   (`check_vanity.py`). A missing vanity draws nothing, with no error.
+5. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`).
+
+It reuses `/mapmodel`'s exporter and config checker, so install both. `data/vanities` is a git
+submodule: commit new vanities there.
+
 ## Examples
 
 Each example includes its build script, compiled model, `iqm.cfg` and preview sheet.
@@ -98,6 +123,7 @@ Each example includes its build script, compiled model, `iqm.cfg` and preview sh
 - [`examples/clawd`](examples/clawd): an animated Claude Code mascot.
 - [`examples/ventfan`](examples/ventfan): a 32-unit spinning vent fan trap, textured with existing `dc` metals.
 - [`examples/blastdoor`](examples/blastdoor): a sliding blast door that opens when triggered, with collision timed to the trigger.
+- [`examples/halo`](examples/halo): a spinning halo vanity, built in the frame of `tag_headtop`.
 - [`examples/alien_egg`](examples/alien_egg): a breathing animation added to the shipped `misc/alien_egg`, converted from OBJ with its detail levels and collision mesh intact.
 
 <details>

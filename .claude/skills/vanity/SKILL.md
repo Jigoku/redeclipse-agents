@@ -1,0 +1,203 @@
+---
+name: vanity
+description: Builds, fits, rigs, animates and compiles vanity items (hats, glasses, backpacks, shoulder pets, boots and other cosmetics worn on the player) for Red Eclipse's data/vanities submodule, as binary .iqm with every per-head, per-body and per-privilege iqm.cfg variant the engine looks up, and registers them in data/vanities/package.cfg. Can also fix, refit or animate vanities that already ship, and find missing variants. Use whenever asked to create, fit, adjust or debug a vanity, cosmetic, hat or accessory worn by Red Eclipse players.
+---
+
+# Red Eclipse vanity pipeline (Blender -> IQE -> IQM, attached to a player tag)
+
+A vanity is a model the engine **attaches to a tag on the player model** (a named frame on a
+bone, declared with `iqmtag` in `data/actors/player/player.cfg`). Its own iqm.cfg places it in that
+tag's frame. Everything below was checked against `src/game/game.cpp`, `src/engine/animmodel.h` and
+`skelmodel.h`, and the scripts' maths was verified against the engine's renders.
+
+Scripts are in `.claude/skills/vanity/scripts/` (`$VSKILL` below). Building and exporting reuse the
+**mapmodel skill**: `.claude/skills/mapmodel/scripts/export_iqe.py` (Blender to IQE) and
+`check_cfg.py` (texture and anim checks). Read its SKILL.md sections 0 and 3 for the tools (`blender`,
+the `iqm` compiler), materials, UVs, rigging and actions. Run every script from the root of the
+redeclipse-base clone. Write build scripts, IQEs, previews and staging folders to a scratch
+directory (`$SCRATCH`). Only finished `.iqm`/`.cfg`/textures go into `data/vanities/`, which is
+**its own git submodule**: commit there, not in base.
+
+## 0. Tools
+As the mapmodel skill describes: `blender` (3.6+), `iqm` (build from lsalzman/iqm into `$SCRATCH` if it
+is missing), Python 3 and Pillow. You need a built client (`src/redeclipse_linux`) for
+`vanity_shots.py`. It opens a full-screen game window for 10 to 30 s.
+
+## 1. How the engine finds and wears a vanity
+
+**package.cfg** (`data/vanities/package.cfg`) declares everything:
+```
+vanitytype "tag_headtop"   // one line per zone, in zone order; VANITYMAX is 16, 13 are used
+vanitynames = [Head Chest Eyes Crown Forehead Ears Face Back [Left Foot] [Right Foot] [Left Shoulder] [Right Shoulder] [Bottom]]
+// mkvanity zone "model path" "Menu name" "tag" cond style [preview offset x y z] [preview yaw pitch roll]
+mkvanity  3  "crown"  "Crown"  "tag_headtop"  7  4  [-0.5 0 0]  [330 0 330]
+```
+- **zone** (0-12): one vanity per zone. A player's `playervanity` is a space-separated list of model
+  paths, and the first one in each zone wins. Zone 0 is the **head**: every player wears one, and
+  `head/default` is used if they chose none. Zone 1 is chest, 2 eyes, 3 crown, 4 forehead, 5 ears,
+  6 face, 7 back, 8 left foot, 9 right foot, 10 left shoulder, 11 right shoulder, 12 bottom.
+  Pick the zone by what the item would clash with.
+- **tag**: the attach point. Usually the zone's tag, but any tag works (monocles use
+  `tag_eyepiece` in the Eyes zone). **A tag the player lacks means nothing draws, with no error.**
+- **cond** bits: `1` hidden on the first-person body (anything that would sit in view: hats,
+  glasses, shoulders); `2` thrown off as a projectile when the player loses their head (headshot),
+  and hidden while headless; `4` thrown off when obliterated. With 2 or 4, a `proj/` variant is
+  required (below). Head items use 7. Back items use 5. Feet use 0 or 4.
+- **style** bits choose the **folder** the model is loaded from (`vanityfile()`):
+
+  | style | folder (relative to data/) | used by |
+  |---|---|---|
+  | 0 | `vanities/<ref>` | most back, feet and shoulder items |
+  | 2 (body) | `vanities/<ref>/<male\|female\|janitor>` | `head/default`, rats |
+  | 4 (head) | `vanities/<ref>/<head ref>[/<body> when that head has style 2]`, or `vanities/<ref>/janitor` | everything on the head: it must fit each head |
+  | 1 (priv) | the above + `/<none\|player\|supporter\|moderator\|administrator\|developer\|founder\|localsupporter\|localmoderator\|localadministrator\|bot>` | `badge` |
+  | cond & 6 | the above + `/proj` | the thrown-off copy |
+
+  So a style-4 hat needs a folder (and, with cond 7, a `proj/` folder) for **every head vanity**:
+  `head/default/male`, `head/default/female`, `head/trooper`, `head/giraffe`, `head/giraffe/cyber`,
+  `head/pumpkin`, `jauwn` (list them with `grep '^mkvanity *0 ' data/vanities/package.cfg`). It also
+  needs one for `janitor`, which never draws because the janitor declares no vanity tags (only
+  `tag_weapon`); existing vanities ship one anyway, to keep the preload quiet. **A missing folder
+  draws nothing, with no error.** `check_vanity.py` lists every folder the engine resolves.
+- **Preview offset/orient** (args 7 and 8) only place the item in its **menu thumbnail**
+  (`uimodelpreview` translate and yaw/pitch/roll). They don't affect how it's worn.
+- Vanities on other players draw only within `vanitymaxdist` (1024 units), except the head.
+- **package.cfg has no newline at the end.** Append with `printf '\nmkvanity ...\n' >>`, or the
+  new line joins the last comment and is silently ignored.
+
+**Placement.** The engine builds, for each vanity:
+`tag frame` x `Rz(mdlyaw) Rx(-mdlroll) Ry(mdlpitch)` x `translate(mdltrans * mdlscale/100)` x `scale(mdlscale/100)`,
+in engine space (Y mirrored from Blender/file space; the scripts handle it). Note that **on an
+attached model, mdlroll turns about the tag's X axis and mdlpitch about its Y axis**. `mdlscale 100`
+means one model unit is one world unit: the player's own `mdlscale 130.9` does not scale its
+vanities. A vanity can also override the tag's offset from its bone with
+`mdlparenttag <tag> tx ty tz rx ry rz`.
+
+**Animation.** A vanity has no state of its own: it plays the anim **named like the player's
+current anim** (`animnames[]` in `src/game/game.h`), on the player's clock. Bind with `iqmanim`:
+`iqmanim "*" "mesh.iqm:spin" 30` always plays (and loops while the player's anim loops, as idle
+does). `wings1` binds `"jump|boost forward|..."` to a flap. `rat` binds `idle` and `crouch`. Anims
+it doesn't bind show the bind pose. **The IQM loader ignores bone scale.**
+
+## 2. Tags on the player (male and female share the skeleton)
+```bash
+python3 $VSKILL/scripts/player_tags.py [--body female] [--tag tag_headtop tag_back] [--anim idle|bind] \
+    [--obj $SCRATCH/male.obj --json $SCRATCH/male.json]
+```
+This prints each tag's origin and axes in Blender space, posed at idle frame 0 (what the menu and
+an idle player show). The player stands on z=0 facing **-Y**, about 21.8 units tall, and **+X is
+the player's left**. The tags in use:
+
+| tag | on | where (idle) | axes (roughly) |
+|---|---|---|---|
+| `tag_head` | head | centre of the head, z≈20 | the head bone's own frame: heads attach here |
+| `tag_headtop` | head | same origin as tag_head | +Z up, +Y forward, +X player's right |
+| `tag_glasses` / `tag_eyewear` / `tag_eyepiece` | head | at the eyes, z≈19.4 | see the script |
+| `tag_moustache` | head | the mouth, z≈18.4 | like headtop |
+| `tag_badge` / `tag_chest` | ribs | the chest front, z≈17 | see the script |
+| `tag_wings` / `tag_back` | ribs | between the shoulder blades | tag_back is tilted for slung items |
+| `tag_lshoulder` / `tag_rshoulder` | shoulders | z≈16.5, x≈±2 | |
+| `tag_waist` | hips | back of the hips, z≈8.4 | |
+| `tag_ltoe` / `tag_rtoe` | toes | at the feet | |
+
+Always read the real axes from the script: they are tilted, and the hands and feet move with every
+anim. `--obj` writes the posed body plus `<stem>_head.obj`, the head it wears (`--head REF`,
+default `head/default`). The body mesh's own head is hidden under the head vanity in game.
+
+## 3. Pin down the request
+Infer or ask: **what** it is; **zone and tag**; **cond** (hide in first person? thrown off?);
+**style** (anything on the head is style 4 and must fit every head; style 2 if male and female
+differ a lot; style 1 only for privilege badges); **animated or not**, and on which player anims.
+The folder is `data/vanities/<name>` (lowercase, no spaces). Check that the name isn't taken.
+
+## 4. Build in Blender, in place
+```python
+import sys
+sys.path += ["<abs>/.claude/skills/vanity/scripts", "<abs>/.claude/skills/mapmodel/scripts"]
+from vanity_bake import import_reference, bake_to_tag
+from export_iqe import export_scene_to_iqe, set_linear
+bpy.ops.wm.read_factory_settings(use_empty=True)
+# model directly in the tag's frame (the origin is the tag; the body and head come in moved to fit):
+ref = import_reference("$SCRATCH/male.obj", "$SCRATCH/male.json", "tag_headtop")
+# ...or model on the body as it stands, then: bake_to_tag([objs...], "$SCRATCH/male.json", "tag_headtop")
+...
+export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...], fps=30, loops=[...])
+```
+- Model at true size against the reference (a head is about 2.6 wide and 4 tall). Building in the
+  tag's frame means `mdlscale 100` with no `mdltrans`/`mdlyaw`/`mdlroll`, and rig bones line up with
+  the tag axes. Don't pass the reference objects to the exporter.
+- Leave a small gap (about 0.05 to 0.1) over the surface. The body deforms as it animates, so test
+  the fit on more than idle (section 5).
+- Rigging and actions follow the mapmodel skill (a `Root` bone at the origin, one bone per part,
+  rotation about the bone's own Y, `set_linear` and `loops=` for spins). The exporter's "lowest point
+  is not z=0" note is for floor props: ignore it.
+- Shared mesh, shared textures: put `mesh.iqm` and textures at `vanities/<name>/`, and let each
+  variant's cfg reference them with `../` (as `crown/head/default/male/iqm.cfg` uses `../../../crown.iqm`).
+  Then compile: `iqm $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
+
+## 5. Stage, configure, fit
+Stage outside the submodule until it's right: `$SCRATCH/stage/vanities/<name>/...` plus a copy of
+`package.cfg` with your `mkvanity` line appended. Every script takes `-p $SCRATCH/stage` and
+prefers the staged files.
+
+A cfg, following the pack's conventions (copy the settings of a similar vanity):
+```cfg
+iqmload ../../../mesh.iqm                     // relative to this variant's folder
+iqmskin * "../../../diff.png" "../../../mask.png" 0.9 0.2
+iqmbumpmap * "../../../norm.png"
+iqmenvmap * skyboxes/skylump
+iqmanim "*" "../../../mesh.iqm:spin" 30        // only if animated
+mdlscale 100
+mdltrans 0 0 0                                 // per-variant nudges go here
+mdlmaterial 1 2 3 0.5                          // which player colours tint it, as similar vanities do
+mdlcolor -1
+```
+Textures: the mapmodel skill's path rules hold. A plain path is relative to this cfg's folder, and
+`/vanities/...` is relative to `data/`. Mask channels are R spec, G glow, B envmap. Every `proj/iqm.cfg`
+is the same file with one more `../` on each path.
+
+**Fit each variant on its body and head** (fast, no game window):
+```bash
+python3 $VSKILL/scripts/vanity_fit.py vanities/<name>/head/default/female $SCRATCH/fit.png -p $SCRATCH/stage \
+    [--body male|female] [--head head/trooper] [--anim run forward --frame 6]
+```
+This renders front, left side, back and top views (body grey, head blue, vanity orange) and prints
+the placed bounds and how high the vanity sits above its tag. It infers the tag from package.cfg,
+and the body and head from the folder. Look for clipping into the head or body, floating, and
+which way it faces. Then **fix the variant cfgs with `mdltrans`/`mdlscale`/`mdlroll`**: other heads
+differ a lot in shape (`head/trooper` and `head/giraffe` are larger and their tops sit elsewhere).
+Mesh coordinates move along the tag's axes, so read them from `player_tags.py`. Check animated
+poses too (`--anim`, for example `jump`, `run forward`, `crouch`, `power slide`).
+
+## 6. Verify
+1. `python3 $VSKILL/scripts/check_vanity.py <name> -p $SCRATCH/stage` checks the package.cfg entry
+   (declared zone, tag on male and female) and every folder the engine resolves for its style
+   and cond, and runs the mapmodel `check_cfg.py` on each cfg (textures, mesh names, anim bindings).
+   Fix until it reports 0 problems. `--all` audits the whole pack: shipped vanities already lack
+   some head variants (pumpkin, jauwn), so report rather than fix those unless asked.
+2. **See it in the engine**, through the game's own player preview (the vanity menu's renderer):
+   ```bash
+   python3 $VSKILL/scripts/vanity_shots.py $SCRATCH/shots -p $SCRATCH/stage \
+       "<name>" "<name>:body=female,yaw=90" "head/trooper+<name>:yaw=200" \
+       "<name>:aim=full" "<name>:gif,dur=2000,frames=20,up=2"
+   ```
+   Each argument is one shot: the vanities to wear, joined with `+` (`head/default` is added if no
+   head is given), then options: `body=`, `yaw=` (0 faces the camera, 90 shows the player's right
+   side, 180 the back), `pitch=`, `aim=<zone|full>` (default the item's zone), `dist=`, `up=` (aim
+   above the tag), `anim=`, `at=`, `priv=`, `gif` with `dur=`/`frames=`, and `label=`. View every
+   image. This catches textures, masks, glow and real lighting, which the fit can't.
+
+## 7. Animating or fixing an existing vanity
+- Find every folder first: `check_vanity.py <ref>`. A cfg change applies to one head or body only.
+  A mesh change applies to every variant that loads it.
+- Refit with `vanity_fit.py` on each variant. Change only that variant's `mdltrans`/`mdlscale`/
+  rotation, and keep `proj/` in step.
+- To animate, rebuild the mesh with a rig (import the existing geometry by converting it, as the
+  mapmodel skill's section 6c does for OBJs, or rebuild it), then bind with `iqmanim` in **every**
+  variant cfg.
+
+## 8. Hand-off
+Report: the files added under `data/vanities/` (the submodule to commit in) and the `mkvanity` line
+added to package.cfg; zone, tag, cond and style, and what they mean for players; every variant and
+any per-variant offsets; texture paths; anim bindings (which player anims, frames, seconds, loop);
+and size. Note any heads it deliberately doesn't support. Show the fit sheet and the in-engine shots.
