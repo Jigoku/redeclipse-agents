@@ -55,9 +55,26 @@
 ## Loading
 - The engine tries `md2`, `md3`, `md5`, `obj`, `smd`, then `iqm` configs, and the first that
   loads wins.
-- `mdllodpixels <folder> N` loads `<model>/<folder>/iqm.cfg` and draws it once the model is under
-  N pixels wide (`addlod()` in `src/engine/animmodel.h`).
 - Load test, without shots: `./src/redeclipse_linux -h$SCRATCH/rehome -g$SCRATCH/re.log
   -x'echo (concat MDLTEST (modeleditformat <pack>/<name>)); quit'`, then
   `grep -E "MDLTEST|Could not|not find|Empty mesh" $SCRATCH/re.log`. `MDLTEST iqm` with no other
   lines means it loaded. Add `-p<root>` for a staged model.
+
+## Triangle budgets and LODs
+- `mdllodpixels <folder> N` loads `<model>/<folder>/iqm.cfg` and draws it once the model is under
+  N pixels wide (`addlod()`, `bestlod()` in `src/engine/animmodel.h`, `loadbestlod()` in
+  `src/engine/rendermodel.cpp`). Shadows draw one LOD simpler again (`lodmodelshadow`, default 1),
+  so a LOD cuts shadow cost too. `lodmodels 0` turns LODs off.
+- **Hard limit:** indices are `ushort` (`struct tri`, `genvbo()` in `skelmodel.h`/`vertmodel.h`),
+  so a model must stay under 65536 vertices: past that the indices wrap, with no error.
+- What ships in `data/` (props, not actors or weapons):
+  - No LOD: median 120 triangles, 90% under about 770.
+  - With LODs: base median 1620, 90% under about 5100. lod1 is about half the base at
+    192 pixels, lod2 about a quarter at 64.
+  - For scale, the player is 5006, with lod1 800 at 191 pixels and lod2 100 at 48.
+- So:
+  - A small prop under about 800 needs no LOD.
+  - A typical prop is 1000 to 2000, a centrepiece up to about 5000.
+  - Over about 1000, add `lod1` at half the triangles, `mdllodpixels lod1 192`.
+  - Over about 3000, add `lod2` at a quarter, `mdllodpixels lod2 64`.
+- A LOD keeps the same UVs, textures, rig and actions, with one more `../` on each path.

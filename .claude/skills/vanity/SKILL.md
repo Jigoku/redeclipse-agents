@@ -91,8 +91,8 @@ export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...]
 - Leave a gap of about 0.05 to 0.1 over the surface, because the body deforms as it animates.
 - Each material becomes one mesh. Rigging follows the mapmodel skill. Ignore the exporter's
   "lowest point is not z=0" note, which is for floor props.
-- Keep triangles down, because every player in view draws it: a smooth ring is fine at 768. Give
-  it a LOD (see `reference/package.md`).
+- Keep triangles down, because every player in view draws it: aim under about 2000, with LODs
+  past about 500 (budgets in `reference/package.md`, "Triangle budget").
 - Shared mesh, shared textures: put `mesh.iqm` and textures at `vanities/<name>/`, and have each
   variant's cfg reference them with `../`. Compile with
   `iqm $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.

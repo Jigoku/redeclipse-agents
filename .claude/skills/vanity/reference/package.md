@@ -70,3 +70,15 @@ Give **every** variant and every `proj/` its `lod1/`, with one more `../` on eac
 `iqmanim` binding to the LOD mesh's copy of the actions. Put the LOD meshes beside `mesh.iqm`
 (`lod1.iqm`), built in the same script with fewer segments and the same rig, actions and UVs.
 Previews never switch LOD, so a LOD only shows in a match, or by naming its folder.
+
+### Triangle budget
+Every player in view draws their vanities, and shadows draw them one LOD simpler again
+(`lodmodelshadow`, default 1, `loadbestlod()` in `src/engine/rendermodel.cpp`).
+- Shipped vanities without a LOD are 12 to about 1000 triangles (median about 230). Those with LODs:
+  candycane 1312/616, skateboard 1950/496/286, pimp_hat 2118/1060/464. The player is 5006, with
+  lod1 800 at 191 pixels and lod2 100 at 48.
+- Under about 500 needs no LOD. Keep the base under about 2000.
+- Past about 500, add `lod1` at about half the triangles, `mdllodpixels lod1` 128 to 192.
+- Past about 1000, add `lod2` at about a quarter, at about 64. Keep it near the player's own lod2
+  (100), so a distant player isn't mostly hat.
+- Mapmodel budgets and the hard vertex limit are in the mapmodel skill's `reference/engine.md`.

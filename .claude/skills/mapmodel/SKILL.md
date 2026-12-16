@@ -76,7 +76,8 @@ Write `$SCRATCH/build_<name>.py`, starting with `bpy.ops.wm.read_factory_setting
    # static prop: export_scene_to_iqe("$SCRATCH/<name>.iqe", prop_obj)
    ```
    Read the summary it prints: triangles per material, frames and seconds per anim, bounds and
-   warnings.
+   warnings. Check the triangles against the budgets, and whether it needs LODs, in
+   `reference/engine.md` ("Triangle budgets and LODs").
 
 ## 4. Preview and iterate before compiling
 ```bash
