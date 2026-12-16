@@ -95,7 +95,7 @@ python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif"
 ## Using `/vanity`
 
 ```
-/vanity a spinning halo that floats above the head
+/vanity a glowing halo above the head, gold in FFA and team coloured in team games
 /vanity a backpack jetpack for the Back zone
 /vanity the crown clips through the trooper head, fix it
 /vanity which vanities are missing variants?
@@ -123,7 +123,7 @@ Each example includes its build script, compiled model, `iqm.cfg` and preview sh
 - [`examples/clawd`](examples/clawd): an animated Claude Code mascot.
 - [`examples/ventfan`](examples/ventfan): a 32-unit spinning vent fan trap, textured with existing `dc` metals.
 - [`examples/blastdoor`](examples/blastdoor): a sliding blast door that opens when triggered, with collision timed to the trigger.
-- [`examples/halo`](examples/halo): a spinning halo vanity, built in the frame of `tag_headtop`.
+- [`examples/halo`](examples/halo): a glowing halo vanity above the head, gold in free-for-all and tinted by the team colour in team games.
 - [`examples/alien_egg`](examples/alien_egg): a breathing animation added to the shipped `misc/alien_egg`, converted from OBJ with its detail levels and collision mesh intact.
 
 <details>
