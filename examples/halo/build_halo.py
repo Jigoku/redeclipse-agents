@@ -16,6 +16,7 @@ RADIUS = 1.55     # ring radius: a head is about 2.6 wide
 TUBE = 0.12       # tube radius
 BOB = 0.12        # how far the ring rises and falls
 FRAMES = 60       # 2 s at 30 fps
+UVREPEAT = 4      # times the skin repeats around the ring
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 ref = import_reference(os.path.join(SCRATCH, "male.obj"), os.path.join(SCRATCH, "male.json"), "tag_headtop")
@@ -27,6 +28,12 @@ halo.name = "halo"
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bpy.ops.object.shade_smooth()
 halo.data.materials.append(bpy.data.materials.new("halo"))
+# the skin is a tiling composite (caustic): repeat it around the ring so it isn't stretched, about
+# 2.4 units of ring to the tube's 0.75 around
+uvs = halo.data.uv_layers.active.data
+us = [l.uv[0] for l in uvs]; vs = [l.uv[1] for l in uvs]
+print("halo uv range u %.2f..%.2f v %.2f..%.2f" % (min(us), max(us), min(vs), max(vs)))
+for l in uvs: l.uv = (l.uv[0] * UVREPEAT, l.uv[1])
 
 arm = bpy.data.objects.new("rig", bpy.data.armatures.new("rig"))
 bpy.context.collection.objects.link(arm)
