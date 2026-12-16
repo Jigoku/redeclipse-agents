@@ -1,0 +1,72 @@
+# package.cfg, folders, placement and animation (src/game/game.cpp, src/engine/animmodel.h, skelmodel.h)
+
+## package.cfg (`data/vanities/package.cfg`)
+```
+vanitytype "tag_headtop"   // one line per zone, in zone order; VANITYMAX is 16, 13 are used
+vanitynames = [Head Chest Eyes Crown Forehead Ears Face Back [Left Foot] [Right Foot] [Left Shoulder] [Right Shoulder] [Bottom]]
+// mkvanity zone "model path" "Menu name" "tag" cond style [preview offset x y z] [preview yaw pitch roll]
+mkvanity  3  "crown"  "Crown"  "tag_headtop"  7  4  [-0.5 0 0]  [330 0 330]
+```
+- **zone** (0 to 12): one vanity per zone. A player's `playervanity` is a space-separated list of
+  model paths, and the first in each zone wins. Zone 0 is the **head**: every player wears one, and
+  `head/default` is used if they chose none. The zones are 1 chest, 2 eyes, 3 crown, 4 forehead,
+  5 ears, 6 face, 7 back, 8 left foot, 9 right foot, 10 left shoulder, 11 right shoulder and
+  12 bottom. Pick the zone by what the item would clash with.
+- **tag**: the attach point. It's usually the zone's tag, but any tag works (monocles use
+  `tag_eyepiece` in the Eyes zone). **A tag the player lacks means nothing draws, with no error.**
+- **cond** bits:
+  - `1` hides it on the first-person body (anything in view: hats, glasses, shoulders).
+  - `2` throws it off as a projectile when the player loses their head (a headshot), and hides it
+    while headless.
+  - `4` throws it off when the player is obliterated.
+  - With 2 or 4, a `proj/` variant is required. Head items use 7, back items 5, and feet 0 or 4.
+- **style** bits choose the **folder** it loads from (`vanityfile()`):
+
+  | style | folder (relative to data/) | used by |
+  |---|---|---|
+  | 0 | `vanities/<ref>` | most back, feet and shoulder items |
+  | 2 (body) | `vanities/<ref>/<male\|female\|janitor>` | `head/default`, rats |
+  | 4 (head) | `vanities/<ref>/<head ref>[/<body> when that head has style 2]`, or `vanities/<ref>/janitor` | everything on the head: it must fit each head |
+  | 1 (priv) | the above + `/<none\|player\|supporter\|moderator\|administrator\|developer\|founder\|localsupporter\|localmoderator\|localadministrator\|bot>` | `badge` |
+  | cond & 6 | the above + `/proj` | the thrown-off copy |
+
+  So a style-4 hat needs a folder (and with cond 7 a `proj/` folder) for **every head vanity**:
+  `head/default/male`, `head/default/female`, `head/trooper`, `head/giraffe`, `head/giraffe/cyber`,
+  `head/pumpkin` and `jauwn` (list them with `grep '^mkvanity *0 ' data/vanities/package.cfg`). It
+  also needs one for `janitor`, which never draws because the janitor declares no vanity tags (only
+  `tag_weapon`); shipped vanities have one anyway, to keep the preload quiet. **A missing folder
+  draws nothing, with no error.** `check_vanity.py` lists every folder the engine resolves.
+- **Preview offset and orient** (args 7 and 8) only place the item in its **menu thumbnail**
+  (`uimodelpreview` translate and yaw/pitch/roll). They don't affect how it's worn. The thumbnail
+  is the item **alone**, as the wearer's variant (default male head), framed on its own bounding
+  box, so an item built far from its tag needs no offset to be centred. On a model built in
+  `tag_headtop`'s frame, **pitch tips it towards the camera** and roll spins it in the picture, so
+  a flat item (a ring) needs pitch, or it shows edge-on as a bar.
+- Vanities on other players draw only within `vanitymaxdist` (1024 units), except the head.
+- **package.cfg has no newline at the end.** Append with `printf '\nmkvanity ...\n' >>`, or the new
+  line joins the last comment and is silently ignored.
+
+## Placement
+For each vanity the engine builds
+`tag frame` x `Rz(mdlyaw) Rx(-mdlroll) Ry(mdlpitch)` x `translate(mdltrans * mdlscale/100)` x `scale(mdlscale/100)`,
+in engine space (Y mirrored from Blender and file space; the scripts handle it).
+- **On an attached model, mdlroll turns about the tag's X axis and mdlpitch about its Y axis.**
+- `mdlscale 100` means one model unit is one world unit: the player's own `mdlscale 130.9` doesn't
+  scale its vanities.
+- A vanity can override the tag's offset from its bone with `mdlparenttag <tag> tx ty tz rx ry rz`.
+
+## Animation
+A vanity has no state of its own: it plays the anim **named like the player's current anim**
+(`animnames[]` in `src/game/game.h`), on the player's clock. Bind with `iqmanim`:
+- `iqmanim "*" "mesh.iqm:spin" 30` always plays, and loops while the player's anim loops (as idle
+  does).
+- `wings1` binds `"jump|boost forward|..."` to a flap. `rat` binds `idle` and `crouch`.
+- Anims it doesn't bind show the bind pose. **The IQM loader ignores bone scale.**
+
+## LODs
+`mdllodpixels lod1 N` in a variant's cfg loads `<variant>/lod1/iqm.cfg` and draws it once the
+vanity is under N pixels wide. Shipped vanities use 128 to 192 for lod1 and about 64 for lod2.
+Give **every** variant and every `proj/` its `lod1/`, with one more `../` on each path and its own
+`iqmanim` binding to the LOD mesh's copy of the actions. Put the LOD meshes beside `mesh.iqm`
+(`lod1.iqm`), built in the same script with fewer segments and the same rig, actions and UVs.
+Previews never switch LOD, so a LOD only shows in a match, or by naming its folder.

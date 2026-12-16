@@ -7,7 +7,7 @@
 |---|---|
 | `/mapmodel` | Builds, rigs, animates and compiles mapmodels for Red Eclipse, or adds animation to models that already ship. |
 | `/vanity` | Builds, fits and animates vanities (hats, glasses, backpacks and other items players wear) for `data/vanities`, with every per-head and per-body variant the engine looks up. |
-| `/preview` | Renders models as the game's menus draw them, with no map: still or animated thumbnails in a few seconds. `/mapmodel` and `/vanity` use it too. |
+| `/preview` | Renders models in the engine: menu-style thumbnails with no map in a few seconds, or in-game shots on a lit test map. `/mapmodel` and `/vanity` use it too. |
 
 | | | | |
 |:-:|:-:|:-:|:-:|
@@ -16,24 +16,25 @@
 
 ## Install
 
-Copy `.claude` into the root of your [redeclipse/base](https://github.com/redeclipse/base) clone (next to `src/` and `data/`), and
-start Claude Code from there:
+Link (or copy) `.claude` into the root of your [redeclipse/base](https://github.com/redeclipse/base) clone (next to `src/` and `data/`),
+and start Claude Code from there:
 
 ```bash
 git clone https://github.com/Jigoku/redeclipse-agents.git
-cp -r redeclipse-agents/.claude /path/to/redeclipse-base/
+ln -s "$PWD/redeclipse-agents/.claude" /path/to/redeclipse-base/.claude   # updates with git pull
+# or: cp -r redeclipse-agents/.claude /path/to/redeclipse-base/          # copy again to update
 ```
 
-`redeclipse-base` already gitignores `.claude/`. To update, pull this repo and copy again.
+`redeclipse-base` already gitignores `.claude/`.
 
 ## Requirements
 
 - **Blender** 3.6 or newer (tested with 5.3), on your `PATH` as `blender`.
 - **iqm compiler** ([lsalzman/iqm](https://github.com/lsalzman/iqm)). If `iqm` isn't on your
   `PATH`, the skill builds it, which needs `git`, `make` and a C++ compiler.
-- **Python 3**, for the config checker.
-- **Optional:** a built client (`src/redeclipse_linux`), to test the model in the engine. A game
-  window opens for a few seconds.
+- **Python 3**, with Pillow for the previews.
+- **A built client** (`src/redeclipse_linux`), for `/preview` and the in-engine checks. A game
+  window opens for a few seconds while they run.
 
 ## Using `/mapmodel`
 
@@ -50,46 +51,32 @@ in plain words.
 
 What it does:
 
-1. **Builds** the model in headless Blender at true world size (a player is 20.4 units tall).
-2. **Rigs and animates** each part on its own bone, at its real pivot.
-3. **Previews** a contact sheet of every animation, with a player-sized figure for scale.
-4. **Compiles** to `.iqm` and writes `iqm.cfg`, reusing textures from `data/` and binding the
+1. **Plans** first: it writes what it will build (behaviour, size, mounting, parts, anims,
+   textures, files) to a `PLAN.md` in its scratch folder, and waits for you to review it.
+2. **Builds** the model in headless Blender at true world size (a player is 20.4 units tall).
+3. **Rigs and animates** each part on its own bone, at its real pivot.
+4. **Previews** a contact sheet of every animation, with a player-sized figure for scale.
+5. **Compiles** to `.iqm` and writes `iqm.cfg`, reusing textures from `data/` and binding the
    engine anims (`mapmodel`, `trigger on`, `trigger off`, `walk forward`).
-5. **Checks** the config, then loads the model in the engine.
-6. **Reports** paths, sizes, pivots, timings, collision and how to add it to a map.
+6. **Checks** the config, then renders the model in the engine.
+7. **Reports** paths, sizes, pivots, timings, collision and how to add it to a map.
 
 For an existing model, the skill first checks which maps use it and asks how the change should
 apply. OBJ models are converted to IQM without moving a vertex, keeping detail levels, collision
 meshes and config settings.
 
-Each `data/<pack>` is a separate git submodule, so commit new models in that pack's repo.
+Each `data/<pack>` is a separate git submodule. The skill leaves new files uncommitted, and asks
+before it creates a branch, commits or pushes.
 
 <details>
-<summary><b>Bundled scripts</b> (usable on their own)</summary>
+<summary><b>Bundled scripts</b> (usable on their own; each prints its options with <code>-h</code>)</summary>
 
-All in `.claude/skills/mapmodel/scripts/`.
-
-**`export_iqe.py`**: imported inside Blender. Exports meshes, armature and actions to `.iqe`,
-one mesh per material. Includes `set_linear()` for constant-speed loops.
-
-**`render_preview.py`**: renders the contact sheet. `--hide` skips meshes that never render,
-such as collision meshes.
-```bash
-blender --background --python render_preview.py -- model.iqe out.png [--scale 100] [--no-anim] [--hide collide]
-```
-
-**`check_cfg.py`**: checks an `iqm.cfg` the way the engine reads it. Missing textures fail
-silently in-game, so check here.
-```bash
-python3 check_cfg.py data/<pack>/<name>
-```
-
-**`ingame_shots.py`**: renders stills and GIFs in the real engine, framing each model
-automatically. A GIF can chain anims (`anim=trigger on+trigger off,gif`). Needs a built client,
-and Pillow for GIFs.
-```bash
-python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif" [-p staged_dir] [--size 256]
-```
+In `.claude/skills/mapmodel/scripts/`:
+- **`export_iqe.py`**: imported inside Blender. Exports meshes, armature and actions to `.iqe`, one
+  mesh per material, and has `set_linear()` for constant-speed loops.
+- **`render_preview.py`**: a Blender contact sheet of every anim, with a player-sized figure.
+- **`check_cfg.py`**: checks an `iqm.cfg` and its LODs as the engine reads them. A missing texture
+  fails silently in game, so this is the place it shows up.
 
 </details>
 
@@ -104,33 +91,40 @@ python3 ingame_shots.py outdir "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif"
 
 What it does:
 
-1. **Reads the tags** on the posed player (`player_tags.py`) and models the item in place in
+1. **Plans** first, in a `PLAN.md` you review: zone, tag, which heads and bodies it fits, colours
+   and anims.
+2. **Reads the tags** on the posed player (`player_tags.py`) and models the item in place in
    Blender, against the real body and head.
-2. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
+3. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
    or privilege, plus `proj/` for the copy thrown off on a headshot), and the `mkvanity` line.
-3. **Fits** each variant on its body and head (`vanity_fit.py`), so clipping shows before the game
+4. **Fits** each variant on its body and head (`vanity_fit.py`), so clipping shows before the game
    runs.
-4. **Checks** that every folder the engine looks up exists and that every texture resolves
+5. **Checks** that every folder the engine looks up exists and that every texture resolves
    (`check_vanity.py`). A missing vanity draws nothing, with no error.
-5. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`),
+6. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`),
    in free-for-all and on each team when it takes the team colour.
-6. **Sets the menu thumbnail**, drawn as the vanity menu draws it (`vanity_thumbs.py`), beside
+7. **Sets the menu thumbnail**, drawn as the vanity menu draws it (`vanity_thumbs.py`), beside
    shipped items of the same zone.
 
-It reuses `/mapmodel`'s exporter and config checker and `/preview`'s engine launcher, so install all three. `data/vanities` is a git
-submodule: commit new vanities there.
+It reuses `/mapmodel`'s exporter and config checker and `/preview`'s engine scripts, so install all three. `data/vanities` is a git
+submodule. The skill leaves new files uncommitted and asks before committing.
 
 ## Using `/preview`
 
 ```
 /preview misc/butterfly playing its mapmodel anim, and the robot worker
 /preview the halo's lod1 next to the full mesh
+/preview the blast door opening and closing, in game
 ```
 
-It draws each model with `uimodelpreview`, the widget the menus use, framed on its own bounds, and
-writes one image each (PNG, or GIF for an anim) plus a captioned grid. No map loads, so a run takes
-seconds. It never shows a LOD unless you name the LOD's folder, because previews don't switch
-LODs. For world scale, lighting and trigger timing, `/mapmodel`'s `ingame_shots.py` builds a test map.
+Two scripts, in `.claude/skills/preview/scripts/`:
+- **`model_thumbs.py`** draws each model with `uimodelpreview`, the widget the menus use, framed on its
+  own bounds, and writes one image each (PNG, or GIF for an anim) plus a captioned grid. No map loads,
+  so a run takes seconds. It never shows a LOD unless you name the LOD's folder, because previews
+  don't switch LODs.
+- **`ingame_shots.py`** places the models on an empty, lit map and frames each one, for world scale,
+  lighting, textures and trigger timing. A GIF can chain anims (`anim=trigger on+trigger off,gif`).
+  A run takes about 15 s.
 
 ## Examples
 
@@ -146,7 +140,7 @@ Each example includes its build script, compiled model, `iqm.cfg` and preview sh
 <summary>Command used to render the images above</summary>
 
 ```bash
-python3 .claude/skills/mapmodel/scripts/ingame_shots.py shots -p staged \
+python3 .claude/skills/preview/scripts/ingame_shots.py shots -p staged \
   "misc/clawd" "misc/clawd:anim=walk forward,gif,view=62/14,label=clawd_walk" "test/ventfan:view=40/50" \
   "test/blastdoor:anim=trigger off,label=blastdoor_closed,view=25/8" \
   "test/blastdoor:anim=trigger on,label=blastdoor_open,view=25/8" "misc/alien_egg:gif" \
