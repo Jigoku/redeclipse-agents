@@ -7,7 +7,7 @@ colour in team games. Built with `/vanity`, shipped in the vanities pack as `van
 
 ![FFA, alpha, omega, close up](colours.png)
 
-![Menu thumbnail: the halo as configured, the first try edge-on, and the crown and cat ears](menu.png)
+![Menu thumbnails: the halo as configured, the first try edge-on, the crown and cat ears, and the halo's lod1](menu.png)
 
 ![Fit sheet](fit.png)
 
@@ -27,15 +27,20 @@ colour in team games. Built with `/vanity`, shipped in the vanities pack as `van
 - Built directly in `tag_headtop`'s frame (`import_reference(..., "tag_headtop")`), so every cfg has
   `mdlscale 100` and no offsets: the ring is 3.2 units above the tag (a head's top is 1.9 to 2.4
   above it, the giraffe's horns the highest) and 0.35 forward, over the skull.
+- **768 triangles** (a 48 x 8 segment torus), and a **LOD** of 288 (24 x 6), `lod1.iqm`, drawn once
+  the halo is under 128 pixels wide: `mdllodpixels lod1 128` in every variant cfg, and a `lod1/`
+  folder under every variant and every `proj/`. Both meshes come from `build_halo.py` (`MESHES`),
+  with the same rig, anim and UVs. Previews never switch LOD, so the lod1 tile above names its folder.
 - One `bob` action (60 frames, 2 s, sine, loops), bound with `iqmanim "*"`, so it plays whatever the
   player is doing.
 - **Menu thumbnail.** The first try, `[0 0 -1] [340 0 0]`, showed the ring edge-on as a bar. On a model
   built in the tag's frame pitch tips it towards the camera, so `[0 0 0] [0 -30 0]`. The thumbnail
-  frames the model on its own bounds, so it needs no offset. Found with `vanity_thumbs.py`.
+  frames the model on its own bounds, so it needs no offset. Found with `vanity_thumbs.py`, which renders through the `/preview` skill.
 - package.cfg line (Crown zone; cond 7: hidden in first person, thrown off with the head; style 4:
   a folder per head, each with a `proj/` copy):
   `mkvanity  3  "halo"  "Halo"  "tag_headtop"  7  4  [0 0 0]  [0 -30 0]`
 
 Rebuild: `blender -b --python build_halo.py -- $SCRATCH` (from a redeclipse-base clone, after
 `player_tags.py --tag tag_headtop --obj $SCRATCH/male.obj --json $SCRATCH/male.json`), then
-`python3 make_textures.py halo` and `iqm halo/mesh.iqm $SCRATCH/halo.iqe`.
+`python3 make_textures.py halo`, `iqm halo/mesh.iqm $SCRATCH/halo.iqe` and
+`iqm halo/lod1.iqm $SCRATCH/halo_lod1.iqe`.
