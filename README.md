@@ -111,7 +111,10 @@ What it does:
    runs.
 4. **Checks** that every folder the engine looks up exists and that every texture resolves
    (`check_vanity.py`). A missing vanity draws nothing, with no error.
-5. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`).
+5. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`),
+   in free-for-all and on each team when it takes the team colour.
+6. **Sets the menu thumbnail**, drawn as the vanity menu draws it (`vanity_thumbs.py`), beside
+   shipped items of the same zone.
 
 It reuses `/mapmodel`'s exporter and config checker, so install both. `data/vanities` is a git
 submodule: commit new vanities there.

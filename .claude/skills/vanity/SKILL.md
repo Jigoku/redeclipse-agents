@@ -60,7 +60,12 @@ mkvanity  3  "crown"  "Crown"  "tag_headtop"  7  4  [-0.5 0 0]  [330 0 330]
   `tag_weapon`); existing vanities ship one anyway, to keep the preload quiet. **A missing folder
   draws nothing, with no error.** `check_vanity.py` lists every folder the engine resolves.
 - **Preview offset/orient** (args 7 and 8) only place the item in its **menu thumbnail**
-  (`uimodelpreview` translate and yaw/pitch/roll). They don't affect how it's worn.
+  (`uimodelpreview` translate and yaw/pitch/roll). They don't affect how it's worn. The thumbnail
+  is the item **alone**, the wearer's variant (default male head), framed on its own bounding box,
+  so an item built far from its tag needs no offset to be centred. What the angles do depends on
+  the model's axes: on one built in `tag_headtop`'s frame, **pitch tips it towards the camera** and
+  roll spins it in the picture, so a flat item (a ring) needs pitch, or it shows edge-on as a bar.
+  Set them with `vanity_thumbs.py` (section 6), next to shipped items of the same zone.
 - Vanities on other players draw only within `vanitymaxdist` (1024 units), except the head.
 - **package.cfg has no newline at the end.** Append with `printf '\nmkvanity ...\n' >>`, or the
   new line joins the last comment and is silently ignored.
@@ -183,16 +188,39 @@ slots, and the **mask's alpha** chooses between them per pixel: the "palette" ar
   0.5 is one cycle in 2 s). Where mask G is full, 100% or more is fully emissive, unlit.
 - An envmap (mask B with `iqmenvmap`) mixes the sky's reflection into the colour **before** the glow,
   which greys a glowing tint out. Leave B at 0 on anything that should glow a clean colour.
-- `mdlcolor -1` takes the instance's colour (the preview tint, fading): keep it.
+- `mdlcolor -1` takes the instance's colour (the preview tint): the usual setting. `mdlcolor r g b`
+  multiplies the whole skin by a fixed colour in its place (the alpha, fading, is still the
+  instance's). Like the slots, it is multiplied in, so it tints a greyscale skin and the glow too.
 
 There is no condition on game mode: the same cfg draws in every game. **Team colour with its own
 look in free-for-all** works because neutral is grey: paint the palette area in the free-for-all
 colour and use slot 3. Grey (0.5) times the texture gives a darker copy of it (raise the glow or the
 texture's brightness to make up), and a saturated team colour times a pale texture still reads as the
 team's colour. A strongly saturated texture spoils the team colours (gold times blue is muddy), so
-keep it pale: the halo (`examples/halo` in redeclipse-agents) uses a gold of (1.0, 0.8, 0.42) with
-`mdlmaterial 3`, gold in free-for-all, blue and red for the teams. Check with `team=` in
-`vanity_shots.py` (section 6).
+keep it pale: the halo (`examples/halo` in redeclipse-agents) is a greyscale skin times
+`mdlcolor 1 0.8 0.42` times `mdlmaterial 3`: gold in free-for-all, blue and red for the teams. Check
+with `team=` in `vanity_shots.py` (section 6).
+
+**Animated skins: composites.** A skin can be a texture the engine draws every frame from a UI
+shader, named `"<comp:DELAY,SIZE,BPP>NAME [ARGS]"` (`UI::composite` in `src/engine/ui.cpp`), in
+`iqmskin` like any texture (the plasma rifle's screen and the RGB keyboard vanity use them):
+- NAME is a `newui NAME $SURFACE_COMPOSITE` in `config/comp/*.cfg`: `caustic` (flowing energy lines
+  over a 0.5 base, tiles seamlessly), `electric` (crackling bolts from a centre, round, doesn't tile),
+  `fire`, `bubble`, `noise`, `clouds`/`cloudlayer`, `plasmascr`, `rainbow` (recolours a texture),
+  `distort*` (warps one) and more. Read the file for what it draws and its `localargs` defaults.
+- DELAY: ms between redraws (1 for every frame, held to `compositemindelay`, 16 ms; negative is a
+  fixed rate). SIZE: 0 or more multiplies `compositesize`, negative is pixels (`-256`). BPP: 1 R,
+  2 RG, 3 RGB, 4 RGBA (default).
+- **Most composites write luminance to R and alpha to G** (`fragcolor.rg = ...`: caustic, electric,
+  fire, bubble): give them **BPP 2**, which samples as grey with alpha (an RG texture swizzles to
+  r, r, r, g). At the default RGBA they come out red and green.
+- ARGS is cubescript run before it draws, to set its args: `[params2 = 0.9; params4 = 0.006]`
+  (for `localargs params [...]`, `params1`..`params4`). Equal names share one texture.
+- A greyscale composite gets its colour from `mdlcolor` and `mdlmaterial`, and the mask still sets
+  spec, glow and the palette areas. Its UVs are the mesh's: repeat them along long thin parts
+  (scale U in Blender) so a tiling pattern isn't stretched. The halo uses
+  `"<comp:1,-256,2>caustic [params2 = 0.9; params4 = 0.006]"`, repeated 4 times around the ring.
+- `check_vanity.py` passes composite names without checking them: see it in the engine.
 
 **Fit each variant on its body and head** (fast, no game window):
 ```bash
@@ -226,6 +254,15 @@ poses too (`--anim`, for example `jump`, `run forward`, `crouch`, `power slide`)
    `gif` with `dur=`/`frames=`, and `label=`. View every image. This catches textures, masks, glow,
    tints and real lighting, which the fit can't. Shoot an item tinted by the team slot with `team=0`,
    `1` and `2`. The preview's light is flat, and bloom in game makes glow brighter than it shows.
+   A GIF (`gif,dur=...`) shows a composite skin moving. Fewer than 20 frames can miss it.
+3. **Set the menu thumbnail** (the mkvanity preview offset and orient, section 1):
+   ```bash
+   python3 $VSKILL/scripts/vanity_thumbs.py $SCRATCH/thumbs.png -p $SCRATCH/stage \
+       <name> "<name>:0 0 0:0 -30 0:p-30" "<name>:0 0 0:0 30 0:p30" crown cat_ears
+   ```
+   Each tile is drawn as the vanity menu draws it: a bare ref uses its package.cfg values, and
+   `ref:X Y Z:YAW PITCH ROLL[:label]` tries others. Compare with shipped items of the zone, put the
+   best in the mkvanity line, and view the image again.
 
 ## 7. Animating or fixing an existing vanity
 - Find every folder first: `check_vanity.py <ref>`. A cfg change applies to one head or body only.
@@ -241,4 +278,4 @@ Report: the files added under `data/vanities/` (the submodule to commit in) and 
 added to package.cfg; zone, tag, cond and style, and what they mean for players; every variant and
 any per-variant offsets; texture paths; which colour slots tint it and how it looks in free-for-all
 and team games; anim bindings (which player anims, frames, seconds, loop);
-and size. Note any heads it deliberately doesn't support. Show the fit sheet and the in-engine shots.
+and size. Note any heads it deliberately doesn't support. Show the fit sheet, the in-engine shots and the menu thumbnail.
