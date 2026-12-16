@@ -1,0 +1,89 @@
+"""Run the Red Eclipse client to draw UI previews and screenshot them, with no map loaded.
+
+Shared by the preview, vanity and mapmodel skills. A fresh home folder is used each time, so the
+player's own settings never leak in. Loading no map saves most of the time a run takes:
+- the first-run welcome only opens for a player with no name, so autoexec.cfg sets one;
+- the mouse pointer is hidden (cursorblend 0);
+- the main menu reopens itself while no map is loaded, so close it ahead of each shot
+  (PRE_SHOT) with time to fade, rather than in the same command as the screenshot.
+Previews (uimodelpreview, uiplayerpreview) never switch LOD: rendermodel() sets MDL_NOLOD for them.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+START = 1500                                   # ms from launch until the UI can be shown
+PRE_SHOT = "hideui main; hideui main_overlay"  # run at least ~500 ms before a screenshot
+DONE = "PREVIEWDONE"
+
+
+def client_path(repo, client=None):
+    client = client or os.path.join(repo, "src", "redeclipse_linux")
+    if not os.access(client, os.X_OK):
+        sys.exit(f"no client at {client}: run from redeclipse-base with a built client, or pass --client")
+    return client
+
+
+def run(repo, script, roots=(), client=None, name="preview", keep=False, timeout=900):
+    """Run the client with `script` (cubescript; times in it count from launch, and it must end by
+    echoing DONE and quitting). Returns (home, log text); screenshots land in home/shots/."""
+    home = tempfile.mkdtemp(prefix="re_preview_")
+    with open(os.path.join(home, "autoexec.cfg"), "w") as fh:
+        fh.write(f'playername "{name}"\n')    # a named player gets no first-run welcome
+        fh.write("cursorblend 0\n")            # and no mouse pointer in the shots
+    with open(os.path.join(home, "preview.cfg"), "w") as fh:
+        fh.write(script)
+    log = os.path.join(home, "log.txt")
+    cmd = [client_path(repo, client), f"-h{home}", f"-g{log}", "-xexec preview.cfg"] + [f"-p{os.path.abspath(r)}" for r in roots]
+    subprocess.run(cmd, cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
+    text = open(log, errors="replace").read() if os.path.exists(log) else ""
+    if DONE not in text:
+        sys.exit(f"the client stopped before the shots were done; see {log}")
+    return home, text
+
+
+def chain(steps, start=START):
+    """Cubescript that runs steps, [(delay_ms, command)], one after another: each step's delay counts
+    from when the step before it actually ran. Absolute sleep times drift: a screenshot takes ~150 ms
+    and a model's first load stalls frames, and the commands caught behind them then fire late
+    together, out of step with what is on screen. Ends by echoing DONE and quitting."""
+    steps = list(steps) + [(200, f"echo {DONE}; quit")]
+    out = []
+    for i, (delay, cmd) in enumerate(steps):
+        nxt = f"; sleep {steps[i + 1][0]} [pv_step{i + 1}]" if i + 1 < len(steps) else ""
+        out.append(f"pv_step{i} = [{cmd}{nxt}]")
+    out.append(f"sleep {start + steps[0][0]} [pv_step0]")
+    return "\n".join(out) + "\n"
+
+
+def chain_ms(steps):
+    return START + sum(d for d, _ in steps) + 200
+
+
+def engine_problems(text):
+    import re
+    return [l for l in text.splitlines() if re.search(r"Could not|not find|Empty mesh|failed|WARNING", l)]
+
+
+def finish(home, keep):
+    if keep:
+        print("home folder kept:", home)
+    else:
+        shutil.rmtree(home, ignore_errors=True)
+
+
+def crop_to_colour(im, colour, tol=3):
+    """Crop a screenshot to the bounds of the pixels of one exact backdrop colour (a preview's square)."""
+    from PIL import Image, ImageChops
+    diff = ImageChops.difference(im.convert("RGB"), Image.new("RGB", im.size, colour)).convert("L")
+    box = Image.eval(diff, lambda p: 255 if p < tol else 0).getbbox()
+    return box
+
+
+def save_gif(frames, path, frame_ms):
+    from PIL import Image
+    pal = frames[len(frames) // 2].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
+    q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    q[0].save(path, save_all=True, append_images=q[1:], loop=0, optimize=True, duration=max(round(frame_ms / 10) * 10, 20))

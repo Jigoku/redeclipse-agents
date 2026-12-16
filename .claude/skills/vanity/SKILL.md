@@ -1,6 +1,6 @@
 ---
 name: vanity
-description: Builds, fits, rigs, animates and compiles vanity items (hats, glasses, backpacks, shoulder pets, boots and other cosmetics worn on the player) for Red Eclipse's data/vanities submodule, as binary .iqm with every per-head, per-body and per-privilege iqm.cfg variant the engine looks up, and registers them in data/vanities/package.cfg. Can also fix, refit or animate vanities that already ship, and find missing variants. Use whenever asked to create, fit, adjust or debug a vanity, cosmetic, hat or accessory worn by Red Eclipse players.
+description: Builds, fits, animates and fixes Red Eclipse vanities (hats, glasses, backpacks and other items players wear) in data/vanities, with every per-head and per-body variant. Use whenever asked to create, fit, adjust or debug a vanity.
 ---
 
 # Red Eclipse vanity pipeline (Blender -> IQE -> IQM, attached to a player tag)
@@ -21,7 +21,9 @@ directory (`$SCRATCH`). Only finished `.iqm`/`.cfg`/textures go into `data/vanit
 ## 0. Tools
 As the mapmodel skill describes: `blender` (3.6+), `iqm` (build from lsalzman/iqm into `$SCRATCH` if it
 is missing), Python 3 and Pillow. You need a built client (`src/redeclipse_linux`) for
-`vanity_shots.py`. It opens a full-screen game window for 10 to 30 s.
+`vanity_shots.py` and `vanity_thumbs.py`. They run through the **preview skill**
+(`.claude/skills/preview`: its `engine_preview.py` launcher and `model_thumbs.py`), which loads no
+map, so a run is 5 to 30 s, a full-screen game window, mostly the shots themselves.
 
 ## 1. How the engine finds and wears a vanity
 
@@ -141,6 +143,13 @@ export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...]
 - Shared mesh, shared textures: put `mesh.iqm` and textures at `vanities/<name>/`, and let each
   variant's cfg reference them with `../` (as `crown/head/default/male/iqm.cfg` uses `../../../crown.iqm`).
   Then compile: `iqm $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
+- Keep the triangle count down: every player in view draws it. A smooth ring is fine at 48 x 8
+  segments (768 tris). **LODs**: `mdllodpixels lod1 N` in a variant's cfg loads `<variant>/lod1/iqm.cfg`
+  (named relative to the variant's folder) and draws it once the vanity is under N pixels wide.
+  Shipped vanities use 128 to 192 for lod1 and about 64 for lod2. Give **every** variant and every
+  `proj/` its `lod1/` (one more `../` on each path, and its own `iqmanim` binding to the LOD mesh's
+  copy of the actions), and put the LOD meshes beside `mesh.iqm` (`lod1.iqm`). Build them in the same
+  script with fewer segments, the same rig, actions and UVs.
 
 ## 5. Stage, configure, fit
 Stage outside the submodule until it's right: `$SCRATCH/stage/vanities/<name>/...` plus a copy of
@@ -257,12 +266,17 @@ poses too (`--anim`, for example `jump`, `run forward`, `crouch`, `power slide`)
    A GIF (`gif,dur=...`) shows a composite skin moving. Fewer than 20 frames can miss it.
 3. **Set the menu thumbnail** (the mkvanity preview offset and orient, section 1):
    ```bash
-   python3 $VSKILL/scripts/vanity_thumbs.py $SCRATCH/thumbs.png -p $SCRATCH/stage \
+   python3 $VSKILL/scripts/vanity_thumbs.py $SCRATCH/thumbs -p $SCRATCH/stage \
        <name> "<name>:0 0 0:0 -30 0:p-30" "<name>:0 0 0:0 30 0:p30" crown cat_ears
    ```
    Each tile is drawn as the vanity menu draws it: a bare ref uses its package.cfg values, and
-   `ref:X Y Z:YAW PITCH ROLL[:label]` tries others. Compare with shipped items of the zone, put the
+   `ref:X Y Z:YAW PITCH ROLL[:label]` tries others. It writes `<label>.png` for each and `grid.png`
+   with them all, captioned. Compare with shipped items of the zone, put the
    best in the mkvanity line, and view the image again.
+4. **LODs.** Previews, both `vanity_shots.py` and the menus, never switch LOD (`MDL_NOLOD` in
+   `rendermodel()`), so a LOD only shows in a match. Check the LOD cfgs, which `check_vanity.py` doesn't
+   read, with the mapmodel `check_cfg.py <path to the lod1 folder> --data data` each, and look at them
+   by passing the folder itself to `vanity_thumbs.py`: `"vanities/<name>/head/default/male/lod1"`.
 
 ## 7. Animating or fixing an existing vanity
 - Find every folder first: `check_vanity.py <ref>`. A cfg change applies to one head or body only.

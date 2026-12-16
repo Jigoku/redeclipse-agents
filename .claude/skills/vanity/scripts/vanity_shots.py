@@ -32,21 +32,21 @@ SPEC is the vanities to wear (package.cfg refs, joined with +), then :key=value 
 A head vanity is added for you (head/default) unless the list has one. -p DIR adds a data root
 searched before data/ (DIR holds vanities/<ref>/...); package.cfg is read from the first root that has
 one, so a staged package.cfg with your new mkvanity line takes over. A game window opens, full
-screen, for 10 s plus about 1.5 s a shot. Needs Pillow (python3-pil) to crop and make GIFs.
+screen, for 4 s plus about 1.5 s a shot (no map loads). Needs Pillow (python3-pil). Launches through the preview skill's engine_preview.py.
 """
 import math
 import os
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "preview", "scripts"))
 from vanitylib import parse_package  # noqa: E402
+import engine_preview as ep  # noqa: E402
 
-STEP = 1500      # ms between shots: time for new models to load and the pose to settle
+STEP = 1500      # ms from setting up a shot to taking it: time for new models to load and the pose to settle
+SHOT_MS = 150    # about how long a screenshot holds the game up, taken out of a GIF's frame spacing
 
 
 def parse_spec(spec):
@@ -81,17 +81,13 @@ def main():
             specs.append(parse_spec(a))
         i += 1
     data = os.path.join(repo, "data")
-    client = client or os.path.join(repo, "src", "redeclipse_linux")
-    if not os.access(client, os.X_OK):
-        sys.exit(f"no client at {client}: run from redeclipse-base with a built client, or pass --client")
     pkgpath = next(os.path.join(r, "vanities", "package.cfg") for r in roots + [data]
                    if os.path.isfile(os.path.join(r, "vanities", "package.cfg")))
     pkg = parse_package(pkgpath)
     byref = {v["ref"]: v for v in pkg["vanities"]}
     os.makedirs(out_dir, exist_ok=True)
 
-    shots, run = [], []
-    t = 0
+    shots, steps = [], [(0, "hideallui $SURFACE_FOREGROUND 1; showui vshots")]
     for sp in specs:
         for r in sp["refs"]:
             if r not in byref:
@@ -121,14 +117,12 @@ def main():
                      pitch=float(sp.get("pitch", -10)), aim=-1 if aim == "full" else aim, dist=float(sp.get("dist", 18)),
                      up=float(sp.get("up", 0)), at=-1 if gif else int(float(sp.get("at", 0))))
         # a GIF lets the anim play (a held time doesn't reach anims that loop) and shoots at even
-        # intervals of real time; a still holds the anim at its time
-        t += STEP
-        run.append(f"sleep {t} [" + "; ".join(f"vs_{k} = {v!r}".replace("'", '"') for k, v in state.items()) + "]")
-        t += STEP
+        # intervals of real time; a still holds the anim at its time. Steps run one after another
+        # (ep.chain), so a slow load or screenshot can't put a shot out of step with the screen.
+        steps.append((STEP, f"{ep.PRE_SHOT}; " + "; ".join(f"vs_{k} = {v!r}".replace("'", '"') for k, v in state.items())))
         for k in range(n):
             name = f"shots/{label}" + (f"/f{k:03d}" if gif else "")
-            run.append(f"sleep {t + round(k * dur / n)} [hideallui $SURFACE_FOREGROUND 1; showui vshots; screenshot \"{name}\"]")
-        t += round(dur) if gif else 0
+            steps.append((STEP if k == 0 else max(round(dur / n) - SHOT_MS, 20), f'screenshot "{name}"'))
         shots.append(dict(label=label, gif=gif, n=n, dur=dur / n))
 
     ui = r'''
@@ -173,61 +167,32 @@ newui vshots $SURFACE_FOREGROUND [
     xy = max(radius, (height + aboveeye) / 4)
     d0 = max(math.hypot(xy, xy), math.sqrt(2 * xy * xy + zrad * zrad)) / math.sin(math.radians(fov / 2))
     ui = ui % dict(d0=d0, ez=height - zrad)
-    home = tempfile.mkdtemp(prefix="re_vshots_")
-    with open(os.path.join(home, "vshots.cfg"), "w") as fh:
-        fh.write(ui)
-        # in a map no menu is up to draw over the preview (the first-run welcome otherwise is)
-        fh.write("sleep 500 [map atop]\n")
-        fh.write("sleep 6000 [hideallui $SURFACE_FOREGROUND 1; showui vshots]\n")
-        fh.write("\n".join(re.sub(r"^sleep (\d+)", lambda m: f"sleep {int(m.group(1)) + 8000}", x) for x in run))
-        fh.write(f"\nsleep {t + 9000} [echo VSHOTSDONE; quit]\n")
-    log = os.path.join(home, "log.txt")
-    cmd = [client, f"-h{home}", f"-g{log}", "-xexec vshots.cfg"] + [f"-p{r}" for r in roots]
-    print(f"running the client for about {(t + 10000) // 1000} s (a full-screen window opens)...", flush=True)
-    subprocess.run(cmd, cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=900)
-    text = open(log, errors="replace").read() if os.path.exists(log) else ""
-    for line in text.splitlines():
-        if re.search(r"Could not|not find|Empty mesh|failed|WARNING", line):
-            print("engine:", line)
-    if "VSHOTSDONE" not in text:
-        sys.exit(f"the client stopped before the shots were done; see {log}")
+    print(f"running the client for about {ep.chain_ms(steps) // 1000 + 2} s (a full-screen window opens)...", flush=True)
+    home, text = ep.run(repo, ui + ep.chain(steps), roots, client, name="vshots", keep=keep)
+    for line in ep.engine_problems(text):
+        print("engine:", line)
 
-    try:
-        from PIL import Image
-    except ImportError:
-        Image = None
-
+    from PIL import Image
     box = {}
 
-    def load(p):            # crop to the preview's square, found by its background colour
+    def load(p):            # crop to the preview's square, found by its own backdrop colour, 0x30343c
         im = Image.open(p).convert("RGB")
         if "b" not in box:
-            mask = im.point(lambda v: 255 if v else 0).convert("L")      # the backdrop around it is black
-            box["b"] = mask.getbbox() or (0, 0) + im.size
+            box["b"] = ep.crop_to_colour(im, (0x30, 0x34, 0x3c)) or (0, 0) + im.size
         return im.crop(box["b"]).resize((size, size), Image.LANCZOS)
 
     src_dir = os.path.join(home, "shots")
     for s in shots:
         src = os.path.join(src_dir, s["label"])
-        if Image is None:
-            dst = os.path.join(out_dir, s["label"] + ("" if s["gif"] else ".png"))
-            (shutil.copytree if s["gif"] else shutil.copy)(src if s["gif"] else src + ".png", dst)
-            print("no Pillow, uncropped:", dst)
-        elif not s["gif"]:
+        if not s["gif"]:
             load(src + ".png").save(os.path.join(out_dir, s["label"] + ".png"))
             print("wrote", os.path.join(out_dir, s["label"] + ".png"))
         else:
             frames = [load(os.path.join(src, f"f{k:03d}.png")) for k in range(s["n"])]
-            pal = frames[len(frames) // 2].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
-            q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
             gif = os.path.join(out_dir, s["label"] + ".gif")
-            q[0].save(gif, save_all=True, append_images=q[1:], loop=0, optimize=True,
-                      duration=max(round(s["dur"] / 10) * 10, 20))
+            ep.save_gif(frames, gif, s["dur"])
             print("wrote", gif, f"({s['n']} frames)")
-    if keep:
-        print("home folder kept:", home)
-    else:
-        shutil.rmtree(home, ignore_errors=True)
+    ep.finish(home, keep)
 
 
 if __name__ == "__main__":

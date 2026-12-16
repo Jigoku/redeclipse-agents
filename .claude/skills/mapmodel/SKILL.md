@@ -195,6 +195,17 @@ omit every `iqmanim`.
    Cameras frame each model's bind-pose bounds on their own, so a flat model wants a steeper
    view (`view=40/50`). The engine output is 256 px by default (`--size`). A game window opens
    for about 30 s, and `--keep` keeps the map. View the results, and fix and rerun as needed.
+4. **Quick thumbnails, no map:** the `preview` skill's `model_thumbs.py` draws models as the
+   game's menus do, in a few seconds, one image each plus a captioned grid. Use it for fast looks
+   while iterating, README thumbnails, comparing variants, and **LODs**, which no preview switches
+   to on its own: name the LOD folder.
+   ```bash
+   python3 <skills>/preview/scripts/model_thumbs.py $SCRATCH/thumbs -p $SCRATCH/staged \
+     "<pack>/<name>" "<pack>/<name>:anim=mapmodel,gif" "<pack>/<name>/lod1:label=<name>_lod1"
+   ```
+   Options are `yaw=`/`pitch=`/`roll=`, `anim=`, `at=`, `gif` with `frames=`/`dur=`, `offset=`, `fov=`,
+   `bg=` and `label=`. The model is framed on its own bounds, under flat light, with no floor, so
+   scale, lighting and trigger timing still need `ingame_shots.py`. See the preview skill.
 
 ## 6c. Animating an existing model
 When the request changes a model that already ships, such as "add a breathing animation to
@@ -225,4 +236,4 @@ Report to the user:
 - How a mapper uses it: add `mapmodel "<pack>/<name>"` to the map's `.cfg`, **appended at the
   end**. The entity's `type` attribute is the list index, so inserting renumbers every existing
   mapmodel. For trigger anims, link the mapmodel to a trigger entity.
-- Show the preview PNG, and the in-game shots if you made them.
+- Show the preview PNG, and the in-game shots or thumbnails if you made them.

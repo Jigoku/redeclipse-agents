@@ -7,6 +7,7 @@
 |---|---|
 | `/mapmodel` | Builds, rigs, animates and compiles mapmodels for Red Eclipse, or adds animation to models that already ship. |
 | `/vanity` | Builds, fits and animates vanities (hats, glasses, backpacks and other items players wear) for `data/vanities`, with every per-head and per-body variant the engine looks up. |
+| `/preview` | Renders models as the game's menus draw them, with no map: still or animated thumbnails in a few seconds. `/mapmodel` and `/vanity` use it too. |
 
 | | | | |
 |:-:|:-:|:-:|:-:|
@@ -116,8 +117,20 @@ What it does:
 6. **Sets the menu thumbnail**, drawn as the vanity menu draws it (`vanity_thumbs.py`), beside
    shipped items of the same zone.
 
-It reuses `/mapmodel`'s exporter and config checker, so install both. `data/vanities` is a git
+It reuses `/mapmodel`'s exporter and config checker and `/preview`'s engine launcher, so install all three. `data/vanities` is a git
 submodule: commit new vanities there.
+
+## Using `/preview`
+
+```
+/preview misc/butterfly playing its mapmodel anim, and the robot worker
+/preview the halo's lod1 next to the full mesh
+```
+
+It draws each model with `uimodelpreview`, the widget the menus use, framed on its own bounds, and
+writes one image each (PNG, or GIF for an anim) plus a captioned grid. No map loads, so a run takes
+seconds. It never shows a LOD unless you name the LOD's folder, because previews don't switch
+LODs. For world scale, lighting and trigger timing, `/mapmodel`'s `ingame_shots.py` builds a test map.
 
 ## Examples
 
