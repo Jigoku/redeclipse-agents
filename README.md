@@ -1,4 +1,4 @@
-# redeclipse-mapmodel-agent
+# redeclipse-agents
 
 [Claude Code](https://claude.com/claude-code) agent skills for working on
 [Red Eclipse](https://github.com/redeclipse/base).
@@ -19,8 +19,8 @@ Copy `.claude` into the root of your [redeclipse/base](https://github.com/redecl
 start Claude Code from there:
 
 ```bash
-git clone https://github.com/Jigoku/redeclipse-mapmodel-agent.git
-cp -r redeclipse-mapmodel-agent/.claude /path/to/redeclipse-base/
+git clone https://github.com/Jigoku/redeclipse-agents.git
+cp -r redeclipse-agents/.claude /path/to/redeclipse-base/
 ```
 
 `redeclipse-base` already gitignores `.claude/`. To update, pull this repo and copy again.
