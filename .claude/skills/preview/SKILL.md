@@ -11,6 +11,10 @@ Pillow. A game window opens while a script runs. Scripts are in `.claude/skills/
 searched before `data/`, for staged models. Each script prints its full options with `-h`.
 View every image it writes.
 
+For a model being built with `/mapmodel` or `/vanity`, run these only after the user has approved
+its Blender preview (`render_preview.py` or `vanity_fit.py`). Shipped models can be previewed any
+time.
+
 | Script | Shows | Time |
 |---|---|---|
 | `model_thumbs.py` | The model as the menus draw it (`uimodelpreview`), framed on its own bounds, under flat light, with no map | about 3 s, plus 1.3 s a still |

@@ -79,7 +79,7 @@ Write `$SCRATCH/build_<name>.py`, starting with `bpy.ops.wm.read_factory_setting
    warnings. Check the triangles against the budgets, and whether it needs LODs, in
    `reference/engine.md` ("Triangle budgets and LODs").
 
-## 4. Preview and iterate before compiling
+## 4. Preview in Blender, then wait for review
 ```bash
 blender --background -noaudio --python $SKILL/scripts/render_preview.py -- \
     $SCRATCH/<name>.iqe $SCRATCH/<name>_preview.png --scale 100 2>&1 | grep -E '^\[|Error|Traceback'
@@ -89,6 +89,11 @@ colour, and a floor at z=0 and a player-sized cylinder show the scale. Check the
 poses, that the model rests on the floor at the right size, the material split, and that moving
 parts move visibly. `--no-anim` gives a single bind-pose image. `--hide collide` skips meshes that
 never render.
+
+**Then stop for review.** Give the user the sheet's full path, with the triangle count, size and
+anim timings from the export summary, and **wait until they approve it** before section 5. Don't
+compile into `data/` or start the engine before then. If a later fix changes the geometry, pivots
+or anims, rerender the sheet and get it approved again.
 
 ## 5. Compile, texture and configure
 `mkdir -p data/<pack>/<name> && iqm data/<pack>/<name>/mesh.iqm $SCRATCH/<name>.iqe`, which

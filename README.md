@@ -55,7 +55,8 @@ What it does:
    textures, files) to a `PLAN.md` in its scratch folder, and waits for you to review it.
 2. **Builds** the model in headless Blender at true world size (a player is 20.4 units tall).
 3. **Rigs and animates** each part on its own bone, at its real pivot.
-4. **Previews** a contact sheet of every animation, with a player-sized figure for scale.
+4. **Previews** a contact sheet of every animation, with a player-sized figure for scale, and
+   waits for you to approve it before anything goes into `data/` or the game.
 5. **Compiles** to `.iqm` and writes `iqm.cfg`, reusing textures from `data/` and binding the
    engine anims (`mapmodel`, `trigger on`, `trigger off`, `walk forward`).
 6. **Checks** the config, then renders the model in the engine.
@@ -98,7 +99,8 @@ What it does:
 3. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
    or privilege, plus `proj/` for the copy thrown off on a headshot), and the `mkvanity` line.
 4. **Fits** each variant on its body and head (`vanity_fit.py`), so clipping shows before the game
-   runs.
+   runs, and waits for you to approve the fit sheets before anything goes into `data/vanities` or
+   the game.
 5. **Checks** that every folder the engine looks up exists and that every texture resolves
    (`check_vanity.py`). A missing vanity draws nothing, with no error.
 6. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`),

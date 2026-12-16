@@ -97,7 +97,7 @@ export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...]
   variant's cfg reference them with `../`. Compile with
   `iqm $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
 
-## 5. Stage, configure, fit
+## 5. Stage, configure, fit, then wait for review
 Stage outside the submodule until it's right: `$SCRATCH/stage/vanities/<name>/...`, plus a copy of
 `package.cfg` with your `mkvanity` line appended. Every script takes `-p $SCRATCH/stage` and
 prefers the staged files. Copy the cfg settings of a similar shipped vanity:
@@ -127,12 +127,18 @@ Fix it per variant with `mdltrans`, `mdlscale` and `mdlroll`. Other heads differ
 (`head/trooper` and `head/giraffe` are larger). Check animated poses too: `jump`, `run forward`,
 `crouch` and `power slide`.
 
+**Then stop for review.** Give the user the full path of each variant's fit sheet and the animated
+poses you checked, and **wait until they approve them** before section 6. Don't write into
+`data/vanities` or `package.cfg`, or run `vanity_shots.py` or `vanity_thumbs.py`, before then. If a
+later fix changes the mesh or a variant's placement, refit and get it approved again.
+
 ## 6. Verify
 1. `python3 $VSKILL/scripts/check_vanity.py <name> -p $SCRATCH/stage` checks the package.cfg entry,
    every folder the engine resolves, and each cfg and its LODs (textures, meshes, anims). Fix it
-   until it reports 0 problems. `--all` audits the whole pack, which already lacks some head
-   variants (pumpkin, jauwn), so report those rather than fix them unless asked. Its output is
-   long, so pipe it through `tail -1`, or `grep <name>`.
+   until it reports 0 problems. It opens no game, so it's also fine before the review. `--all`
+   audits the whole pack, which already lacks some head variants (pumpkin, jauwn), so report those
+   rather than fix them unless asked. Its output is long, so pipe it through `tail -1`, or
+   `grep <name>`.
 2. **See it in the engine** through the game's player preview, and view every image:
    ```bash
    python3 $VSKILL/scripts/vanity_shots.py $SCRATCH/shots -p $SCRATCH/stage \
@@ -153,7 +159,7 @@ Fix it per variant with `mdltrans`, `mdlscale` and `mdlroll`. Other heads differ
 - Find every folder first with `check_vanity.py <ref>`. A cfg change applies to one head or body.
   A mesh change applies to every variant that loads it.
 - Refit each variant with `vanity_fit.py`. Change only that variant's offsets, and keep `proj/` in
-  step.
+  step. Show the refit sheets and wait for approval before the engine shots, as in section 5.
 - To animate it, rebuild the mesh with a rig (convert the existing geometry as
   `$MSKILL/reference/existing-models.md` does for OBJs, or rebuild it), then bind `iqmanim` in
   **every** variant cfg.
