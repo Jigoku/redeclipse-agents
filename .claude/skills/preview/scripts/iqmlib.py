@@ -1,10 +1,14 @@
-"""Minimal IQM reader and the engine's transform maths, in pure Python (no numpy).
+"""Minimal IQM reader, the engine's transform maths and cfg helpers, in pure Python (no numpy).
+Shared by the preview, mapmodel and vanity skills.
 
 Coordinates: the engine mirrors Y when it loads an IQM (src/engine/iqm.h), so "engine space" is
 file space with y negated. Blender (and the IQE exporter) work in file space. Everything here that
 returns positions says which space it is in.
 """
 import math
+import os
+import re
+import shlex
 import struct
 
 # ---------------------------------------------------------------- 4x4 matrices as row-major lists
@@ -146,6 +150,19 @@ class IQM:
         flat = struct.unpack_from(f"<{n * size}{code}", self.b, off)
         return [flat[i * size:(i + 1) * size] for i in range(n)]
 
+    def bounds(self, hide=()):
+        """Bind-pose (lo, hi) corners, engine space, of the meshes not named in hide."""
+        pos, keep = self.array(0), []
+        for m in self.meshes:
+            if m["name"] not in hide:
+                keep += range(m["first_vertex"], m["first_vertex"] + m["num_vertexes"])
+        lo, hi = [1e9] * 3, [-1e9] * 3
+        for v in keep or range(self.num_vertexes):
+            x, y, z = pos[v]
+            for k, c in enumerate((x, -y, z)):
+                lo[k], hi[k] = min(lo[k], c), max(hi[k], c)
+        return lo, hi
+
     def triangles(self):
         return [struct.unpack_from("<3I", self.b, self.ofs_triangles + i * 12) for i in range(self.num_triangles)]
 
@@ -228,3 +245,29 @@ def skin(iqm, world, meshes=None):
             tris.append(tuple(base + v - m["first_vertex"] for v in t))
         ranges.append((m["name"], start, len(tris)))
     return verts, tris, ranges
+
+
+# ---------------------------------------------------------------- engine sources and cfg files
+
+
+def anim_names(repo):
+    """animnames[] from src/game/game.h in a redeclipse-base clone (the engine anim names), or None."""
+    path = os.path.join(repo, "src", "game", "game.h")
+    if not os.path.exists(path):
+        return None
+    m = re.search(r"animnames\[\]\s*=\s*\{(.*?)\};", open(path, encoding="utf-8", errors="replace").read(), re.S)
+    return re.findall(r'"([^"]*)"', m.group(1)) if m else None
+
+
+def cfg_commands(path, errors=None):
+    """Yield (line number, words) for each command in a cfg file, with // comments stripped.
+    A line shlex can't split is skipped, or reported to the list `errors` when one is given."""
+    for n, raw in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
+        line = raw.split("//")[0].strip()
+        if not line:
+            continue
+        try:
+            yield n, shlex.split(line)
+        except ValueError as e:
+            if errors is not None:
+                errors.append(f"line {n}: {e}")

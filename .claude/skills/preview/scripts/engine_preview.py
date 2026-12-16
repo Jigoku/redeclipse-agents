@@ -1,14 +1,22 @@
-"""Run the Red Eclipse client to draw UI previews and screenshot them, with no map loaded.
+"""Run the Red Eclipse client to draw previews and screenshot them.
 
-Shared by the preview, vanity and mapmodel skills. A fresh home folder is used each time, so the
-player's own settings never leak in. Loading no map saves most of the time a run takes:
+Shared by model_thumbs.py, ingame_shots.py and the vanity skill's shot scripts: reuse it for any
+new preview script. A fresh home folder is used each time, so the player's own settings never leak
+in. Most scripts load no map, which saves most of the time a run takes:
 - the first-run welcome only opens for a player with no name, so autoexec.cfg sets one;
 - the mouse pointer is hidden (cursorblend 0);
-- the main menu reopens itself while no map is loaded, so close it ahead of each shot
-  (PRE_SHOT) with time to fade, rather than in the same command as the screenshot.
+- the main menu reopens itself while no map is loaded, so close it (PRE_SHOT) at least about
+  500 ms before a screenshot, so it has faded out, not in the same command as the screenshot.
+Chain the steps (chain()), don't schedule them at fixed times: a screenshot holds the game up about
+150 ms and a model's first load stalls frames, so commands at fixed times fire late together and a
+shot shows the model before, or nothing. Show every model once before the first shot, so each one
+is loaded. Crop by a known colour (crop_to_colour()): put the preview on a backdrop of its own
+colour, since other panels can show around it when no map is drawn. The script must end by echoing
+DONE and quitting, which chain() does.
 Previews (uimodelpreview, uiplayerpreview) never switch LOD: rendermodel() sets MDL_NOLOD for them.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -58,12 +66,11 @@ def chain(steps, start=START):
     return "\n".join(out) + "\n"
 
 
-def chain_ms(steps):
-    return START + sum(d for d, _ in steps) + 200
+def chain_ms(steps, start=START):
+    return start + sum(d for d, _ in steps) + 200
 
 
 def engine_problems(text):
-    import re
     return [l for l in text.splitlines() if re.search(r"Could not|not find|Empty mesh|failed|WARNING", l)]
 
 
@@ -83,7 +90,9 @@ def crop_to_colour(im, colour, tol=3):
 
 
 def save_gif(frames, path, frame_ms):
+    """frame_ms: one duration for every frame, or a list with one per frame."""
     from PIL import Image
     pal = frames[len(frames) // 2].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
     q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
-    q[0].save(path, save_all=True, append_images=q[1:], loop=0, optimize=True, duration=max(round(frame_ms / 10) * 10, 20))
+    q[0].save(path, save_all=True, append_images=q[1:], loop=0, optimize=True, duration=[max(round(d / 10) * 10, 20) for d in frame_ms] if isinstance(frame_ms, (list, tuple))
+            else max(round(frame_ms / 10) * 10, 20))

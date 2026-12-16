@@ -25,7 +25,8 @@ import bpy
 import mathutils
 
 
-def _load_obj(path, name, colour):
+def load_obj(path, name, colour, reference=True):
+    """Import a plain OBJ (v and f lines) as one mesh with a flat-colour material."""
     verts, faces = [], []
     for line in open(path):
         p = line.split()
@@ -42,7 +43,7 @@ def _load_obj(path, name, colour):
     mat.diffuse_color = colour + (1.0,)
     me.materials.append(mat)
     ob.hide_render = False
-    ob.hide_select = True          # reference only
+    ob.hide_select = reference     # reference meshes can't be selected
     return ob
 
 
@@ -50,10 +51,10 @@ def import_reference(body_obj, tags_json=None, tag=None):
     """Import the posed body (and <stem>_head.obj beside it, if any) as unselectable reference meshes.
     With tags_json and tag, the reference comes in already moved into that tag's frame: model there
     and the vanity needs no bake_to_tag (easier for rigging: bone axes are then the tag's axes)."""
-    obs = [_load_obj(body_obj, "REF_body", (0.55, 0.55, 0.58))]
+    obs = [load_obj(body_obj, "REF_body", (0.55, 0.55, 0.58))]
     head = os.path.splitext(body_obj)[0] + "_head.obj"
     if os.path.exists(head):
-        obs.append(_load_obj(head, "REF_head", (0.35, 0.5, 0.8)))
+        obs.append(load_obj(head, "REF_head", (0.35, 0.5, 0.8)))
     if tag:
         inv = tag_matrix(tags_json, tag).inverted()
         for ob in obs:

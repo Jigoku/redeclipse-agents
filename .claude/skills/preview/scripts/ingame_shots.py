@@ -28,55 +28,30 @@ SPEC is a model folder relative to a data root, optionally followed by :key=valu
 
 -p DIR adds a data root, for models staged outside data/ (the folder that holds <pack>/<name>).
 Run it from the root of a redeclipse-base clone with a built client. A game window opens for
-about half a minute. The engine writes frames into a throwaway home folder; --keep leaves it,
-with its showcase map (maps/showcase.mpz), for a look around.
-Needs Pillow (python3-pil) to make GIFs; without it, the GIF frames are kept as PNGs.
+about 15 s. The engine writes frames into a throwaway home folder; --keep leaves it,
+with its showcase map (maps/showcase.mpz), for a look around. Needs Pillow for GIFs.
+Unlike model_thumbs.py this loads a map: a lit floor, real scale and world lighting, so it is
+slower. It runs through engine_preview.py, as the other preview scripts do.
 """
 import math
 import os
 import re
-import shlex
 import shutil
-import struct
-import subprocess
 import sys
-import tempfile
 
-FLOOR = 512                      # newmap 10: a 1024 world whose lower half is solid
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import engine_preview as ep  # noqa: E402
+from iqmlib import IQM, anim_names, cfg_commands  # noqa: E402
+
+FLOOR = 512                      # an empty map: a 1024 world whose lower half is solid
 TRIGGERTIME = 1000               # ms the engine plays a trigger anim before holding its last frame
 
 
 def iqm_info(path, hide=()):
-    """Bind-pose bounds (engine axes: the loader mirrors Y) of the meshes not in hide, and
-    {action: (frames, fps)}."""
-    b = open(path, "rb").read()
-    if b[:16] != b"INTERQUAKEMODEL\0":
-        raise ValueError(f"{path} is not an IQM file")
-    h = struct.unpack("<27I", b[16:124])
-    ntext, otext, nmesh, omesh = h[3], h[4], h[5], h[6]
-    nva, nvert, ova, nanim, oanim = h[7], h[8], h[9], h[17], h[18]
-    txt = b[otext:otext + ntext]
-    s = lambda o: txt[o:txt.index(b"\0", o)].decode()
-    pos = None
-    for i in range(nva):
-        vtype, _, fmt, size, off = struct.unpack("<5I", b[ova + i * 20:ova + i * 20 + 20])
-        if vtype == 0 and fmt == 7 and size == 3:
-            pos = off
-    keep = []
-    for i in range(nmesh):
-        name, _, first, count, _, _ = struct.unpack("<6I", b[omesh + i * 24:omesh + i * 24 + 24])
-        if s(name) not in hide:
-            keep += range(first, first + count)
-    lo, hi = [1e9] * 3, [-1e9] * 3
-    for v in keep or range(nvert):
-        x, y, z = struct.unpack("<3f", b[pos + v * 12:pos + v * 12 + 12])
-        for k, c in enumerate((x, -y, z)):
-            lo[k], hi[k] = min(lo[k], c), max(hi[k], c)
-    anims = {}
-    for i in range(nanim):
-        name, _, count, fps, _ = struct.unpack("<IIIfI", b[oanim + i * 20:oanim + i * 20 + 20])
-        anims[s(name)] = (count, fps)
-    return lo, hi, anims
+    """Bind-pose bounds (engine axes) of the meshes not in hide, and {action: (frames, fps)}."""
+    iqm = IQM(path)
+    return (*iqm.bounds(hide), {a["name"]: (a["count"], a["fps"]) for a in iqm.anims})
 
 
 def read_cfg(model_dir):
@@ -84,11 +59,7 @@ def read_cfg(model_dir):
     path = os.path.join(model_dir, "iqm.cfg")
     if not os.path.exists(path):
         return cfg
-    for line in open(path, encoding="utf-8"):
-        line = line.split("//")[0].strip()
-        if not line:
-            continue
-        w = shlex.split(line)
+    for _, w in cfg_commands(path):
         if w[0] == "iqmload":
             cfg["file"] = w[1]
         elif w[0] == "mdlscale":
@@ -101,12 +72,6 @@ def read_cfg(model_dir):
             for alt in w[1].split("|"):
                 cfg["anims"][alt] = (file, action, fps)
     return cfg
-
-
-def engine_anims(repo):
-    src = open(os.path.join(repo, "src", "game", "game.h"), encoding="utf-8", errors="replace").read()
-    m = re.search(r"animnames\[\]\s*=\s*\{(.*?)\};", src, re.S)
-    return re.findall(r'"([^"]*)"', m.group(1))
 
 
 def parse_spec(spec):
@@ -159,10 +124,8 @@ def main():
             specs.append(parse_spec(a))
         i += 1
     roots.append(os.path.join(repo, "data"))
-    client = client or os.path.join(repo, "src", "redeclipse_linux")
-    if not os.access(client, os.X_OK):
-        sys.exit(f"no client at {client}: build it (make -C src) or pass --client")
-    names = engine_anims(repo)
+    client = ep.client_path(repo, client)
+    names = anim_names(repo)
     os.makedirs(out_dir, exist_ok=True)
 
     # Work out each shot: where the model stands, its camera, and the anim times to capture.
@@ -248,52 +211,38 @@ def main():
             run.append(f'savemapshot "shots/{s["label"]}' + (f'/f{f:03d}"' if s["gif"] else '"'))
         run += ["enttoggleidx $cam", "delent", "entcancel"]
 
-    home = tempfile.mkdtemp(prefix="re_shots_")
-    with open(os.path.join(home, "shots.cfg"), "w") as fh:
-        # newmap needs edit mode, which needs an editing game: load a map first (nextmode
-        # defaults to Editing), then make the new map
-        fh.write("sleep 500 [map atop]\n")
-        fh.write("sleep 6000 [if (= $editing 0) [edittoggle]; newmap 10]\n")
-        fh.write("sleep 8000 [\n    " + "\n    ".join(setup) + "\n]\n")
-        fh.write('sleep 12000 [savemapshot "shots/warmup"]\n')      # loads every model and texture
-        fh.write("sleep 15000 [\n    " + "\n    ".join(run) + '\n    savemap "showcase"\n    echo SHOTSDONE\n    quit\n]\n')
-    log = os.path.join(home, "log.txt")
-    cmd = [client, f"-h{home}", f"-g{log}", "-xexec shots.cfg"] + [f"-p{r}" for r in roots[:-1]]
-    print("running the client (a window opens)...", flush=True)
-    subprocess.run(cmd, cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
-    text = open(log, errors="replace").read() if os.path.exists(log) else ""
-    for line in text.splitlines():
-        if re.search(r"Could not|not find|Empty mesh|failed", line):
-            print("engine:", line)
-    if "SHOTSDONE" not in text:
-        sys.exit(f"the client stopped before the shots were done; see {log}")
+    # No map to load: `map` with a name that has no file starts an editing game (nextmode defaults
+    # to Editing) on an empty 1024-unit world, as newmap 10 makes (emptymap() via the load_world
+    # fallback in src/game/client.cpp). A warm-up shot loads every model and texture.
+    steps = [(500, "map showcase"), (1500, "if (= $editing 0) [edittoggle]"),
+             (500, "; ".join(setup)), (2500, 'savemapshot "shots/warmup"'),
+             (3000, "; ".join(run) + '; savemap "showcase"')]
+    print(f"running the client for about {ep.chain_ms(steps, 0) // 1000 + 3} s (a window opens)...", flush=True)
+    home, text = ep.run(repo, ep.chain(steps, start=0), roots[:-1], client, name="shots", timeout=600)
+    for line in ep.engine_problems(text):
+        print("engine:", line)
 
     try:
-        from PIL import Image
+        import PIL  # noqa: F401
     except ImportError:
-        Image = None
+        PIL = None
     shot_dir = os.path.join(home, "shots")
     for s in shots:
         src = os.path.join(shot_dir, s["label"])
         if not s["gif"]:
             shutil.copy(src + ".png", os.path.join(out_dir, s["label"] + ".png"))
             print("wrote", os.path.join(out_dir, s["label"] + ".png"))
-        elif Image is None:
+        elif PIL is None:
             shutil.copytree(src, os.path.join(out_dir, s["label"]), dirs_exist_ok=True)
             print("no Pillow: GIF frames in", os.path.join(out_dir, s["label"]))
         else:
+            from PIL import Image
             frames = [Image.open(os.path.join(src, f"f{f:03d}.png")).convert("RGB") for f in range(len(s["frames"]))]
-            pal = frames[len(frames) // 2].quantize(colors=255, method=Image.Quantize.MEDIANCUT)
-            q = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
             gif = os.path.join(out_dir, s["label"] + ".gif")
-            q[0].save(gif, save_all=True, append_images=q[1:], loop=0, optimize=True,
-                      duration=[max(round(d / 10) * 10, 20) for _, _, d in s["frames"]])
+            ep.save_gif(frames, gif, [d for _, _, d in s["frames"]])
             total = sum(d for _, _, d in s["frames"]) / 1000
             print("wrote", gif, f"({len(frames)} frames, {total:g} s a loop)")
-    if keep:
-        print("home folder kept:", home)
-    else:
-        shutil.rmtree(home, ignore_errors=True)
+    ep.finish(home, keep)
 
 
 if __name__ == "__main__":

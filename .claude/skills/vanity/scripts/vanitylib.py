@@ -11,6 +11,10 @@ Mirrors vanityfile() and vanitypreload() in src/game/game.cpp:
 import os
 import re
 import shlex
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "preview", "scripts"))
+from iqmlib import cfg_commands  # noqa: E402
 
 STYLE_PRIV, STYLE_MODEL, STYLE_HEAD = 1, 2, 4
 COND_NOFIRSTPERSON, COND_NOHEADLESS, COND_OBLITERATE = 1, 2, 4
@@ -102,14 +106,7 @@ def read_model_cfg(path):
     """The commands that place an attached model: iqmload, mdlscale, mdltrans, mdlyaw/pitch/roll,
     mdlparenttag, and iqmanim bindings."""
     c = dict(load=None, scale=100.0, trans=(0.0, 0.0, 0.0), yaw=0.0, pitch=0.0, roll=0.0, parenttags={}, anims=[])
-    for raw in open(path, encoding="utf-8", errors="replace"):
-        line = raw.split("//")[0].strip()
-        if not line:
-            continue
-        try:
-            w = shlex.split(line)
-        except ValueError:
-            continue
+    for _, w in cfg_commands(path):
         num = lambda i: float(re.match(r"-?[\d.]*", w[i]).group() or 0) if len(w) > i else 0.0
         if w[0] in ("iqmload", "objload", "md5load", "smdload") and c["load"] is None and len(w) > 1:
             c["load"] = os.path.normpath(os.path.join(os.path.dirname(path), w[1]))

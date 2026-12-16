@@ -20,12 +20,12 @@ vanity_bake.import_reference() in Blender.
 """
 import json
 import os
-import shlex
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "preview", "scripts"))
 from iqmlib import IQM, FLIP, posed_world, skin, quat_to_mat, euler_quat, mat_mul, mat_apply, \
-    attach_matrix, engine_to_file  # noqa: E402
+    attach_matrix, engine_to_file, cfg_commands  # noqa: E402
 
 BODIES = {"male": "actors/player/male", "female": "actors/player/female", "janitor": "actors/janitor"}
 
@@ -34,14 +34,7 @@ def read_cfg(data, folder, path=None, out=None):
     """Follow iqm.cfg (and exec'd files) collecting iqmload, iqmdir, iqmtag and mdlscale."""
     out = out if out is not None else {"dir": folder, "load": None, "tags": [], "scale": 100.0, "anims": {}}
     path = path or os.path.join(data, folder, "iqm.cfg")
-    for line in open(path, encoding="utf-8", errors="replace"):
-        line = line.split("//")[0].strip()
-        if not line:
-            continue
-        try:
-            w = shlex.split(line)
-        except ValueError:
-            continue
+    for _, w in cfg_commands(path):
         if w[0] == "exec":
             read_cfg(data, folder, os.path.join(data, w[1]), out)   # exec paths are relative to data/
         elif w[0] == "iqmdir":

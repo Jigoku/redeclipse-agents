@@ -24,6 +24,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "preview", "scripts"))
 from iqmlib import skin  # noqa: E402
 from player_tags import tag_frames, place  # noqa: E402
 from vanitylib import parse_package, model_cfg, read_model_cfg, folder  # noqa: E402

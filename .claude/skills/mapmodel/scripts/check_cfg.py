@@ -1,59 +1,40 @@
-#!/usr/bin/env python3
 """Check an iqm.cfg the way the engine reads it. The engine skips a missing texture silently.
 
-python3 check_cfg.py <repo>/data/<pack>/<name> [--data <repo>/data] [--extra-root DIR ...]
+python3 check_cfg.py <repo>/data/<pack>/<name> [--data <repo>/data] [--extra-root DIR ...] [-v]
 
 - Texture paths: a leading / is relative to each data root, anything else to the model folder.
-  <...> prefixes such as <dds> are ignored.
+  <...> prefixes such as <dds> are ignored, and <comp...> textures are generated, so not checked.
 - Mesh names in iqmskin/iqmbumpmap must exist in the loaded .iqm (or be *).
 - iqmanim: the engine name (pattern: a|b, *) must match animnames[] (src/game/game.h), and "file.iqm:action"
   must name an action inside that file.
-Exits 1 on any problem.
+- mdllod/mdllodpixels folders (relative to the model folder, addlod() in src/engine/animmodel.h)
+  are checked the same way.
+Prints problems and a total; -v also prints what passed. Exits 1 on any problem.
 """
 import fnmatch
 import os
 import re
-import shlex
-import struct
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "preview", "scripts"))
+from iqmlib import IQM, anim_names, cfg_commands  # noqa: E402
 
 TEXTURE_EXTS = ("", ".png", ".tga", ".jpg", ".bmp")  # textureexts[] in src/engine/texture.cpp
 
 
 def iqm_names(path):
-    b = open(path, "rb").read()
-    if b[:16] != b"INTERQUAKEMODEL\0":
-        raise ValueError(f"{path} is not an IQM file")
-    h = struct.unpack("<27I", b[16:16 + 108])
-    ntext, otext, nmesh, omesh = h[3], h[4], h[5], h[6]
-    nanim, oanim = h[17], h[18]
-    txt = b[otext:otext + ntext]
-    s = lambda o: txt[o:txt.index(b"\0", o)].decode()
-    meshes = [s(struct.unpack("<I", b[omesh + i * 24:omesh + i * 24 + 4])[0]) for i in range(nmesh)]
-    anims = [s(struct.unpack("<I", b[oanim + i * 20:oanim + i * 20 + 4])[0]) for i in range(nanim)]
-    return meshes, anims
+    iqm = IQM(path)
+    return [m["name"] for m in iqm.meshes], [a["name"] for a in iqm.anims]
 
 
-def engine_anim_names(data_root):
-    game_h = os.path.join(os.path.dirname(os.path.abspath(data_root)), "src", "game", "game.h")
-    if not os.path.exists(game_h):
-        return None
-    src = open(game_h, encoding="utf-8", errors="replace").read()
-    m = re.search(r"animnames\[\]\s*=\s*\{(.*?)\};", src, re.S)
-    return set(re.findall(r'"([^"]*)"', m.group(1))) if m else None
-
-
-def main():
-    args = sys.argv[1:]
-    model_dir = os.path.abspath(args[0])
-    data = os.path.abspath(args[args.index("--data") + 1]) if "--data" in args else \
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "data")
-    roots = [os.path.abspath(data)] + [os.path.abspath(args[i + 1]) for i, a in enumerate(args) if a == "--extra-root"]
+def check(model_dir, roots, valid_anims=None, prefix=""):
+    """(problems, notes) for model_dir/iqm.cfg and its LOD folders. roots: data roots, searched in order."""
+    model_dir = os.path.abspath(model_dir)
     cfg = os.path.join(model_dir, "iqm.cfg")
-    problems, notes = [], []
+    problems, notes, lods = [], [], []
     meshes, anims, loaded = [], {}, None
-    valid_anims = engine_anim_names(data)
+    if not os.path.isfile(cfg):
+        return [f"{prefix}no iqm.cfg in {model_dir}"], []
 
     def resolve(p):
         p = re.sub(r"^(<[^>]*>)+", "", p)
@@ -64,15 +45,7 @@ def main():
                     return os.path.normpath(base + ext)
         return None
 
-    for n, line in enumerate(open(cfg, encoding="utf-8"), 1):
-        line = line.split("//")[0].strip()
-        if not line:
-            continue
-        try:
-            w = shlex.split(line)
-        except ValueError as e:
-            problems.append(f"line {n}: {e}")
-            continue
+    for n, w in cfg_commands(cfg, problems):
         cmd = w[0]
         if cmd == "iqmload":
             f = os.path.join(model_dir, w[1])
@@ -112,10 +85,31 @@ def main():
                 anims[file] = iqm_names(f)[1]
             if action and action not in anims[file]:
                 problems.append(f"line {n}: no action '{action}' in {file} (have {anims[file]})")
+        elif cmd in ("mdllod", "mdllodpixels") and len(w) > 1:
+            lods.append(w[1])
     if not loaded:
         notes.append("no iqmload line: mesh names and actions were not checked")
-    for x in notes:
-        print("ok   ", x)
+    problems = [prefix + x for x in problems]
+    notes = [prefix + x for x in notes]
+    for lod in lods:
+        p, o = check(os.path.join(model_dir, lod), roots, valid_anims, f"{prefix}{lod}/iqm.cfg ")
+        problems += p
+        notes += o
+    return problems, notes
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        sys.exit(__doc__)
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.abspath(args[args.index("--data") + 1]) if "--data" in args else \
+        os.path.join(here, "..", "..", "..", "..", "data")
+    roots = [os.path.abspath(data)] + [os.path.abspath(args[i + 1]) for i, a in enumerate(args) if a == "--extra-root"]
+    problems, notes = check(args[0], roots, anim_names(os.path.dirname(os.path.abspath(data))))
+    if "-v" in args:
+        for x in notes:
+            print("ok   ", x)
     for x in problems:
         print("ERROR", x)
     print(f"{len(problems)} problem(s)")

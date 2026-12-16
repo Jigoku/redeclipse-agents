@@ -12,37 +12,21 @@ import bpy
 import mathutils
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vanity_bake import load_obj  # noqa: E402
+
 TILE = 400
 BACKGROUND = (0.18, 0.2, 0.24)
-
-
-def load_obj(path, colour):
-    verts, faces = [], []
-    for line in open(path):
-        p = line.split()
-        if p and p[0] == "v":
-            verts.append(tuple(float(x) for x in p[1:4]))
-        elif p and p[0] == "f":
-            faces.append(tuple(int(x.split("/")[0]) - 1 for x in p[1:4]))
-    me = bpy.data.meshes.new(os.path.basename(path))
-    me.from_pydata(verts, [], faces)
-    me.update()
-    ob = bpy.data.objects.new(me.name, me)
-    bpy.context.collection.objects.link(ob)
-    mat = bpy.data.materials.new(me.name)
-    mat.diffuse_color = colour + (1.0,)
-    me.materials.append(mat)
-    return ob, verts
 
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     body_path, van_path, out = args[:3]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    load_obj(body_path, (0.55, 0.55, 0.58))
-    for extra in args[3:]:
-        load_obj(extra, (0.35, 0.5, 0.8))
-    _, vv = load_obj(van_path, (0.95, 0.5, 0.15))
+    load_obj(body_path, "body", (0.55, 0.55, 0.58), reference=False)
+    for k, extra in enumerate(args[3:]):
+        load_obj(extra, f"head{k}", (0.35, 0.5, 0.8), reference=False)
+    vv = [v.co for v in load_obj(van_path, "vanity", (0.95, 0.5, 0.15), reference=False).data.vertices]
     lo = mathutils.Vector([min(p[k] for p in vv) for k in range(3)])
     hi = mathutils.Vector([max(p[k] for p in vv) for k in range(3)])
     centre = (lo + hi) / 2
