@@ -155,9 +155,14 @@ export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...]
   "lowest point is not z=0" note, which is for floor props.
 - Keep triangles down, because every player in view draws it: aim under about 2000, with LODs
   past about 500 (budgets in `reference/package.md`, "Triangle budget").
-- Shared mesh, shared textures: put `mesh.iqm` and textures at `vanities/<name>/`, and have each
-  variant's cfg reference them with `../`. Compile with
-  `$IQM $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
+- **One mesh, placed per variant in its cfg.** Put `mesh.iqm` (and `lod1.iqm`) and the textures at
+  `vanities/<name>/`, and have every variant's cfg load them with `../`. Never ship two copies of
+  the same model, even placed differently: bake one placement (the default male's) into the mesh,
+  and place the other variants with `mdltrans`, `mdlyaw`, `mdlpitch` and `mdlroll` in their own
+  cfg. Fit each variant in Blender as usual, export that placement as a throwaway `.iqe` from the
+  same build, and let `python3 $VSKILL/scripts/variant_offsets.py mesh.iqe that.iqe` print the
+  four lines (it checks them through the engine's composition). Only a variant whose shape differs
+  gets its own mesh. Compile with `$IQM $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
 
 ## 6. Stage, configure and fit in Blender, then wait for review
 Stage outside the submodule until it's right: `$SCRATCH/stage/vanities/<name>/...`, plus a copy of
@@ -186,7 +191,7 @@ python3 $VSKILL/scripts/vanity_fit.py vanities/<name>/head/default/female $SCRAT
 ```
 This renders front, left, back and top views (body grey, head blue, vanity orange), and prints the
 placed bounds and the height above the tag. Look for clipping, floating and which way it faces.
-Fix it per variant with `mdltrans`, `mdlscale` and `mdlroll`. Other heads differ a lot
+Fix it per variant with `mdltrans`, `mdlyaw`, `mdlpitch`, `mdlroll` and `mdlscale` in that variant's cfg, not a new mesh (`variant_offsets.py` turns a fitted placement into those lines). Other heads differ a lot
 (`head/trooper` and `head/giraffe` are larger). Check animated poses too: `jump`, `run forward`,
 `crouch` and `power slide`. For an item on the skin, run
 `python3 $VSKILL/scripts/tag_drift.py vanities/<name> -p $SCRATCH/stage` and put its table in the review.

@@ -114,7 +114,9 @@ What it does:
    off on a headshot), and the `mkvanity` line.
 4. **Fits** each variant on its body and head (`vanity_fit.py`), idle and in motion, so clipping
    shows before the game runs. For an item lying on the skin, it measures how far the body slides
-   under it in each weapon pose (`tag_drift.py`): the menu's idle pose hides that. Then it waits
+   under it in each weapon pose (`tag_drift.py`): the menu's idle pose hides that. Variants share
+   one mesh and differ only in their cfg's `mdltrans`, `mdlyaw`, `mdlpitch` and `mdlroll`
+   (`variant_offsets.py` works them out from a fitted placement). Then it waits
    for you to **approve the placement** before anything goes into `data/vanities` or the game.
 5. **Checks** that every folder the engine looks up exists and that every texture resolves
    (`check_vanity.py`). A missing vanity draws nothing, with no error.
