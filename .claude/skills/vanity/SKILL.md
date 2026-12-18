@@ -40,7 +40,10 @@ Work out the following, and ask only about what you can't infer:
 - **Zone and tag.** Pick the zone by what the item would clash with.
 - **cond:** is it hidden in first person, and thrown off on a headshot or obliteration?
 - **style:** anything on the head is style 4 and must fit every head. Use style 2 if male and
-  female differ a lot, and style 1 only for privilege badges.
+  female differ a lot, and style 1 only for privilege badges. An item that should touch the body
+  (on the hips, the chest) usually needs style 2: the female hips are about 0.27 wider at the
+  belt, so one placement leaves a gap on the male. Variants are **male and female only**: don't
+  make `janitor` folders, since the janitor draws no vanities.
 - **Animation:** is it animated, and on which player anims? For an item that lies on the back or
   chest along a line, how it follows the weapon poses (`tag_drift.py`): per-weapon corrective
   poses, a compromise offset, or keeping it off the body.

@@ -32,9 +32,10 @@ mkvanity  3  "crown"  "Crown"  "tag_headtop"  7  4  [-0.5 0 0]  [330 0 330]
 
   So a style-4 hat needs a folder (and with cond 7 a `proj/` folder) for **every head vanity**:
   `head/default/male`, `head/default/female`, `head/trooper`, `head/giraffe`, `head/giraffe/cyber`,
-  `head/pumpkin` and `jauwn` (list them with `grep '^mkvanity *0 ' data/vanities/package.cfg`). It
-  also needs one for `janitor`, which never draws because the janitor declares no vanity tags (only
-  `tag_weapon`); shipped vanities have one anyway, to keep the preload quiet. **A missing folder
+  `head/pumpkin` and `jauwn` (list them with `grep '^mkvanity *0 ' data/vanities/package.cfg`).
+  **Don't make `janitor` folders for new vanities.** The janitor declares no vanity tags (only
+  `tag_weapon`), so it never draws one: assume vanities come only in male and female variants.
+  Some shipped vanities have a `janitor` folder anyway; leave those as they are. **A missing folder
   draws nothing, with no error.** `check_vanity.py` lists every folder the engine resolves.
 - **Preview offset and orient** (args 7 and 8) only place the item in its **menu thumbnail**
   (`uimodelpreview` translate and yaw/pitch/roll). They don't affect how it's worn. The thumbnail
