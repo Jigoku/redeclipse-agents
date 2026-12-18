@@ -19,6 +19,9 @@ SPEC is the vanities to wear (package.cfg refs, joined with +), then :key=value 
     dist=U        camera distance from the tag in world units when aiming at a zone. Default 18.
     up=U          aim this many units above the tag, for vanities that sit well above it (a halo,
                   a tall hat). vanity_fit.py prints where the vanity sits relative to its tag.
+    aimpitch=DEG  the player's aim pitch (the game's d->pitch), default 0; shoot both signs. The player bends at
+                  the spine (iqmpitch in actors/player/player.cfg), and a vanity with no skeleton
+                  turns about its tag by the whole angle unless its cfg has `iqmpitch "" 0`.
     anim=NAME     player anim (animnames[]): default idle. A vanity's own anims play off the
                   player's, so e.g. wings bound to jump animate with anim=jump.
     at=MS         hold the anim at this time, for a still. Default 0.
@@ -109,14 +112,14 @@ def main():
             if aim is None:
                 sys.exit(f"aim: no zone {sp['aim']} (zones: {', '.join(pkg['zones'])})")
         label = sp.get("label") or "_".join(r.replace("/", "-") for r in sp["refs"]) + \
-            "".join(f"_{k}{sp[k]}" for k in ("body", "yaw", "pitch", "dist", "up", "anim", "at", "aim", "priv", "team", "mixer") if k in sp and sp[k] is not True)
+            "".join(f"_{k}{sp[k]}" for k in ("body", "yaw", "pitch", "aimpitch", "dist", "up", "anim", "at", "aim", "priv", "team", "mixer") if k in sp and sp[k] is not True)
         label = re.sub(r"[^\w.-]+", "_", label)
         gif = bool(sp.get("gif"))
         n = int(sp.get("frames", 24)) if gif else 1
         dur = float(sp.get("dur", 1000))
         state = dict(vanity=" ".join(refs), model=1 if body == "female" else 0,
                      priv=int(sp.get("priv", 0)), team=int(sp.get("team", 0)), mixer=sp.get("mixer", ""), anim=sp.get("anim", "idle"), yaw=(180 + float(sp.get("yaw", 30))) % 360,   # preview yaw 0 shows the back
-                     pitch=float(sp.get("pitch", -10)), aim=-1 if aim == "full" else aim, dist=float(sp.get("dist", 18)),
+                     pitch=float(sp.get("pitch", -10)), aimpitch=float(sp.get("aimpitch", 0)), aim=-1 if aim == "full" else aim, dist=float(sp.get("dist", 18)),
                      up=float(sp.get("up", 0)), at=-1 if gif else int(float(sp.get("at", 0))))
         # a GIF lets the anim play (a held time doesn't reach anims that loop) and shoots at even
         # intervals of real time; a still holds the anim at its time. Steps run one after another
@@ -129,7 +132,7 @@ def main():
 
     ui = r'''
 vs_vanity = ""; vs_model = 0; vs_priv = 0; vs_team = 0; vs_mixer = ""; vs_anim = "idle"; vs_at = 0
-vs_yaw = 30; vs_pitch = -10; vs_aim = -1; vs_dist = 18; vs_up = 0; vs_pos = "0 0 0"
+vs_yaw = 30; vs_pitch = -10; vs_aimpitch = 0; vs_aim = -1; vs_dist = 18; vs_up = 0; vs_pos = "0 0 0"
 vs_d0 = %(d0).4f; vs_ez = %(ez).4f
 newui vshots $SURFACE_FOREGROUND [
     uiallowinput 0
@@ -144,6 +147,7 @@ newui vshots $SURFACE_FOREGROUND [
             uiplayerpreviewteam $vs_team
             uiplayerpreviewvanity $vs_vanity
             uiplayerpreviewanim $vs_anim $vs_at 1 0      // a time of -1 loops
+            uiplayerpreviewpitch $vs_aimpitch            // where the player aims
         ] [
             uipreviewyaw $vs_yaw
             uipreviewpitch $vs_pitch

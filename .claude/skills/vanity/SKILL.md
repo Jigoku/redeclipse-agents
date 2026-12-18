@@ -96,6 +96,13 @@ rerender and ask again.
   **The IQM loader ignores bone scale.**
 - **On an attached model, mdlroll turns about the tag's X axis and mdlpitch about its Y axis.**
   `mdlscale 100` is world units: the player's own scale doesn't apply.
+- **A vanity with no skeleton turns with the aim.** Every model part turns by the player's whole
+  aim pitch about its tag unless it has bones (`disablepitch()` in `src/engine/skelmodel.h`), while
+  the player bends only at `spine`, `ribs`, the arms and the head (`iqmpitch` in
+  `actors/player/player.cfg`). So a static item on `tag_waist` or the feet swings off the body as
+  the player looks up and down. Put `iqmpitch "" 0` straight after `iqmload` in every cfg of such
+  an item (each variant, `proj/` and LOD), and check any vanity with `aimpitch=60` and `-60` in
+  `vanity_shots.py`. The shipped plunger lacks it.
 - **The skin slides under a rigid vanity in a match.** It's rigid on its tag's bone, but weapon
   poses drag the back and chest sideways by up to 0.6 units against it, while the menu's idle pose
   shows it lined up. Run `tag_drift.py` on anything that sits on the skin along a line (spine
@@ -207,7 +214,8 @@ refitting. If it changes a variant's placement, rerender the fit sheets and get 
    The camera centres on the zone's tag, so an item far from it falls out of frame: `tag_waist`
    sits behind the hips, and an item on the hip needs `up=`, a larger `dist=` (about 20) and a
    `yaw=` facing it (90 is the player's left side). Try a few yaws in one run.
-   This catches textures, masks, glow, tints and lighting, which the fit can't. For a team-tinted
+   This catches textures, masks, glow, tints and lighting, which the fit can't. Shoot
+   `aim=full,yaw=90,aimpitch=60` and `aimpitch=-60` too: the fit and the menu never aim. For a team-tinted
    item, shoot `team=0`, `1` and `2`. For one that inherits the wearer's pattern (`mdlmixer 2`),
    shoot a few patterns with `mixer=` (tiger, bands, zebra, and `split` with each team). A composite skin needs a GIF of 20 frames or more. The
    preview's light is flat, and bloom in game makes glow brighter.
