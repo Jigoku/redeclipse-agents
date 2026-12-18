@@ -12,9 +12,12 @@ folder. Build scripts, `.iqe` files, staging and previews go in `$SCRATCH`. Only
 reason or source. For a model that already ships, read `reference/existing-models.md` first.
 
 ## 0. Tools
-- `blender` 3.6 or newer (tested on 5.3). Run it as `blender --background -noaudio --python X.py
+- `blender` 3.6 or newer (tested on 5.0 from apt and 5.3). Run it as `blender --background -noaudio --python X.py
   2>&1 | grep -E '^\[|Error|Traceback'`, which keeps the scripts' `[tag]` lines and errors and
   drops Blender's startup noise.
+  Blender's Python has Pillow only in a distro build (system Python). Check with `blender
+  --background --python-expr "import PIL"` before using it in a Blender script, or do image work
+  (painting, joining renders) in a plain `python3` step.
 - The `iqm` compiler (lsalzman/iqm), as `$IQM`. Look for an installed one first, and use the first
   that exists:
   ```bash

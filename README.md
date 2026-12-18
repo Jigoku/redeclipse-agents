@@ -29,7 +29,10 @@ ln -s "$PWD/redeclipse-agents/.claude" /path/to/redeclipse-base/.claude   # upda
 
 ## Requirements
 
-- **Blender** 3.6 or newer (tested with 5.3), on your `PATH` as `blender`.
+- **Blender** 3.6 or newer (tested with 5.0 from Ubuntu's apt and 5.3 from blender.org), on your
+  `PATH` as `blender`. A distro build (`apt install blender`) runs on the system Python, so Pillow
+  works inside Blender too. The snap and the blender.org tarballs bundle their own Python without
+  it, which the skills work around.
 - **iqm compiler** ([lsalzman/iqm](https://github.com/lsalzman/iqm)). The skills use an installed
   one (`iqm` on your `PATH`, or `~/.local/bin/iqm`). If there's none, they build it in the scratch
   folder, which needs `git`, `make` and a C++ compiler, and ask before installing it to
