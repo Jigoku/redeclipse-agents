@@ -29,12 +29,21 @@ ln -s "$PWD/redeclipse-agents/.claude" /path/to/redeclipse-base/.claude   # upda
 
 ## Requirements
 
-- **Blender** 3.6 or newer (tested with 5.3), on your `PATH` as `blender`.
-- **iqm compiler** ([lsalzman/iqm](https://github.com/lsalzman/iqm)). If `iqm` isn't on your
-  `PATH`, the skill builds it, which needs `git`, `make` and a C++ compiler.
+- **Blender** 3.6 or newer (tested with 5.0 from Ubuntu's apt and 5.3 from blender.org), on your
+  `PATH` as `blender`. A distro build (`apt install blender`) runs on the system Python, so Pillow
+  works inside Blender too. The snap and the blender.org tarballs bundle their own Python without
+  it, which the skills work around.
+- **iqm compiler** ([lsalzman/iqm](https://github.com/lsalzman/iqm)). The skills use an installed
+  one (`iqm` on your `PATH`, or `~/.local/bin/iqm`). If there's none, they build it in the scratch
+  folder, which needs `git`, `make` and a C++ compiler, and ask before installing it to
+  `~/.local/bin` for later sessions.
 - **Python 3**, with Pillow for the previews.
 - **A built client** (`src/redeclipse_linux`), for `/preview` and the in-engine checks. A game
-  window opens for a few seconds while they run.
+  window opens for a few seconds while they run. A client built with Steam or Discord finds their
+  libraries in `bin/<arch>`, as `redeclipse.sh` arranges.
+
+Every image the skills want you to see comes as a link in the reply, so you can open it from the
+chat.
 
 ## Using `/mapmodel`
 
@@ -95,18 +104,18 @@ In `.claude/skills/mapmodel/scripts/`:
 What it does:
 
 1. **Plans** first, in a `PLAN.md`: zone, tag, which heads and bodies it fits, colours
-   (including the wearer's pattern) and anims. It goes on to build it, so you review the plan with
-   its Blender previews.
-2. **Reads the tags** on the posed player (`player_tags.py`) and models the item in place in
-   Blender, against the real body and head.
-3. **Writes every folder** the engine resolves from the item's style and cond (one per head, body
-   or privilege, plus `proj/` for the copy thrown off on a headshot), and the `mkvanity` line.
-4. **Previews** the mesh on its own (`render_preview.py --close`) and **fits** each variant on its
-   body and head (`vanity_fit.py`), so clipping shows before the game runs. For an item lying on
-   the skin, it measures how far the body slides under it in each weapon pose (`tag_drift.py`):
-   the menu's idle pose hides that. Then it waits for you to
-   approve the plan, the preview and the fit sheets before anything goes into `data/vanities` or
-   the game.
+   (including the wearer's pattern) and anims.
+2. **Designs** the model on its own, at true size, with its textures and LODs, and previews it
+   (`render_preview.py --close`). Then it waits for you to **approve the design** before it works
+   out where it goes.
+3. **Places** it: reads the tags on the posed player (`player_tags.py`) and puts the approved
+   model on the real body and head in Blender, then writes every folder the engine resolves from
+   the item's style and cond (one per head, body or privilege, plus `proj/` for the copy thrown
+   off on a headshot), and the `mkvanity` line.
+4. **Fits** each variant on its body and head (`vanity_fit.py`), idle and in motion, so clipping
+   shows before the game runs. For an item lying on the skin, it measures how far the body slides
+   under it in each weapon pose (`tag_drift.py`): the menu's idle pose hides that. Then it waits
+   for you to **approve the placement** before anything goes into `data/vanities` or the game.
 5. **Checks** that every folder the engine looks up exists and that every texture resolves
    (`check_vanity.py`). A missing vanity draws nothing, with no error.
 6. **Renders** the player wearing it through the game's own player preview (`vanity_shots.py`),
