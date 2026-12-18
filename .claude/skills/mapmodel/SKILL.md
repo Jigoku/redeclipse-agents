@@ -127,6 +127,14 @@ Reuse existing textures: `find data -path data/maps -prune -o -type f \( -iname 
   (`"/dc/textures/metal3/metal3_diff.png"`). Never write `data/...`.
 - **The mask is R spec, G glow, B envmap.** A greyscale `_spec` map used as the mask makes the
   whole model glow, so add `mdlglow 0`.
+- **Normal maps are OpenGL style, green (+Y) up**, as Red Eclipse inherits from Sauerbraten through
+  Tesseract: R is +X to the right of the image, G is +Y up the image, B is out of the surface.
+  A DirectX-style map (green down) lights its bumps from the wrong side, so flip its green. Shipped
+  maps in `data/` aren't consistent about it, so don't take the convention from one. To make a map
+  from a height map `h` (image rows run down): `n = normalize(-s*dh/dx, +s*dh/dy_row, 1)`, written as
+  `(n*0.5+0.5)*255`. Blender's Normal Map node is also OpenGL style, so a map renders the same in
+  a Blender preview as in game. Faces whose UVs collapse to one point (flat-colour areas of an
+  atlas) sample one texel, which must be flat `(128,128,255)`, or the whole face tilts.
 
 ```cfg
 iqmload mesh.iqm

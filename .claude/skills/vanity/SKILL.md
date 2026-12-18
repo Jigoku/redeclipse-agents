@@ -67,8 +67,10 @@ Build the model on its own, at true size, before working out where it goes on th
   and only add a matrix and `bake_to_tag`.
 - Size it against the player: about 21.8 units tall, so 1 unit is about 8 cm. A head is about 2.6
   wide and 4 tall, and the hips are about 5.5 across. Items read better a little larger than real.
-- Paint its textures (diffuse, and a mask for spec, glow and tint areas: `reference/colour.md`) and
-  lay out the UVs now, because the preview shows them.
+- Paint its textures (diffuse, a mask for spec, glow and tint areas: `reference/colour.md`, and a
+  normal map for surface detail, OpenGL style with green up) and lay out the UVs now, because the
+  preview shows them. Detail needs real UVs over the faces it covers: a face whose UVs collapse to
+  one point shows none.
 - Keep triangles down (section 5 has the budgets), and build any LODs with the same script.
 - Export it with `export_scene_to_iqe` as in section 5 (no reference body, no bake) and render it:
 ```bash
@@ -163,8 +165,9 @@ mdlcolor -1
 mdllodpixels lod1 128
 ```
 Texture paths: a plain path is relative to this cfg's folder, and `/vanities/...` is relative to
-`data/`. The mask is R spec, G glow, B envmap. Each `proj/iqm.cfg` is the same file with one more
-`../` on each path.
+`data/`. The mask is R spec, G glow, B envmap. The normal map is OpenGL style, green (+Y) up
+(`$MSKILL/SKILL.md` section 5 says how to make one). Each `proj/iqm.cfg` is the same file with one
+more `../` on each path.
 
 **Fit each variant on its body and head** (fast, no game window):
 ```bash
