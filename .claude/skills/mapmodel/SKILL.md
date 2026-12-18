@@ -15,8 +15,24 @@ reason or source. For a model that already ships, read `reference/existing-model
 - `blender` 3.6 or newer (tested on 5.3). Run it as `blender --background -noaudio --python X.py
   2>&1 | grep -E '^\[|Error|Traceback'`, which keeps the scripts' `[tag]` lines and errors and
   drops Blender's startup noise.
-- The `iqm` compiler: `command -v iqm`. If it's missing, run `git clone --depth 1
-  https://github.com/lsalzman/iqm "$SCRATCH/iqm" && make -C "$SCRATCH/iqm"` and use `$SCRATCH/iqm/iqm`.
+- The `iqm` compiler (lsalzman/iqm), as `$IQM`. Look for an installed one first, and use the first
+  that exists:
+  ```bash
+  IQM=$(command -v iqm || ls ~/.local/bin/iqm /usr/local/bin/iqm "$SCRATCH/iqm/iqm" 2>/dev/null | head -1)
+  ```
+  If there's none, build it in the scratch folder: `git clone --depth 1
+  https://github.com/lsalzman/iqm "$SCRATCH/iqm" && make -C "$SCRATCH/iqm"`, and use
+  `$SCRATCH/iqm/iqm`. The scratch folder can be cleared, so then **ask the user** whether to install
+  it for later sessions with `install -m 755 "$SCRATCH/iqm/iqm" ~/.local/bin/iqm` (on PATH, no
+  sudo). Never install it without asking, and never with sudo.
+
+## Showing images to the user
+Reading an image shows it to you, not to the user. **Every image they should see goes in your
+message as a markdown link with its absolute path**, such as
+`[walkie_talkie_preview.png](/tmp/.../scratchpad/walkie_talkie_preview.png)`, one per line, with a
+few words on what it shows. The link is clickable in the IDE and opens the image there, and
+in a terminal the absolute path can still be opened. Never name an image by its filename alone
+or by a folder followed by filenames. View each image yourself before you link it.
 
 ## 1. Plan
 Work out the following, and ask only about what you can't infer:
@@ -93,8 +109,8 @@ poses, that the model rests on the floor at the right size, the material split, 
 parts move visibly. `--no-anim` gives a single bind-pose image. `--hide collide` skips meshes that
 never render.
 
-**Then stop for review, with the plan and the preview together.** Give the user the full paths of
-`PLAN.md` and the sheet, with the triangle count, size and anim timings from the export summary,
+**Then stop for review, with the plan and the preview together.** Link `PLAN.md` and the
+sheet (see "Showing images to the user"), with the triangle count, size and anim timings from the export summary,
 and **wait until they approve them** before section 5. Don't
 compile into `data/` or start the engine before then. If a later fix changes the geometry, pivots
 or anims, rerender the sheet and get it approved again.
@@ -149,6 +165,6 @@ props have no `iqmanim`.
 - Tell the mapper to **append** `mapmodel "<pack>/<name>"` to the end of the map's `.cfg` (the
   entity's `type` is the list index, so inserting renumbers every mapmodel), and to link trigger
   anims to a trigger entity.
-- Show the preview sheet and the shots.
+- Link the preview sheet and the shots (see "Showing images to the user").
 - **Leave the files uncommitted.** Ask before creating a branch, committing or pushing, in base
   or in the `data/<pack>` submodule.

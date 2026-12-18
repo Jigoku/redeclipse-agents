@@ -18,6 +18,7 @@ Previews (uimodelpreview, uiplayerpreview) never switch LOD: rendermodel() sets 
 import os
 import re
 import shutil
+import platform
 import subprocess
 import sys
 import tempfile
@@ -49,9 +50,18 @@ def run(repo, script, roots=(), client=None, name="preview", keep=False, timeout
         fh.write(script)
     log = os.path.join(home, "log.txt")
     cmd = [client_path(repo, client), f"-h{home}", f"-g{log}", "-xexec preview.cfg"] + [f"-p{os.path.abspath(r)}" for r in roots]
-    subprocess.run(cmd, cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout)
+    # the client links libsteam_api and libdiscord-rpc from bin/<arch>, as redeclipse.sh arranges
+    env = dict(os.environ)
+    arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(platform.machine().lower(), "x86")
+    libdir = os.path.join(os.path.abspath(repo), "bin", arch)
+    if os.path.isdir(libdir):
+        env["LD_LIBRARY_PATH"] = libdir + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+    proc = subprocess.run(cmd, cwd=repo, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=timeout)
     text = open(log, errors="replace").read() if os.path.exists(log) else ""
     if DONE not in text:
+        err = proc.stderr.decode(errors="replace").strip()
+        if not text and err:   # it never started (a missing library, no display): say why
+            sys.exit(f"the client didn't start: {err.splitlines()[-1]}")
         sys.exit(f"the client stopped before the shots were done; see {log}")
     return home, text
 

@@ -20,10 +20,18 @@ Read these when the task needs them:
   skins. Read it for anything coloured, glowing or animated.
 - `$MSKILL/SKILL.md` section 3: rigging and actions, for an animated vanity.
 
+## Showing images to the user
+Reading an image shows it to you, not to the user. **Every image they should see goes in your
+message as a markdown link with its absolute path**, such as
+`[walkie_talkie_preview.png](/tmp/.../scratchpad/walkie_talkie_preview.png)`, one per line, with a
+few words on what it shows. The link is clickable in the IDE and opens the image there, and
+in a terminal the absolute path can still be opened. Never name an image by its filename alone
+or by a folder followed by filenames. View each image yourself before you link it.
+
 ## 0. Tools
 `blender` 3.6+ (run it as `blender --background -noaudio --python X.py 2>&1 | grep -E
-'^\[|Error|Traceback'`), the `iqm` compiler (if it's missing, build it from lsalzman/iqm into
-`$SCRATCH`, as the mapmodel skill shows), Python 3 and Pillow. The engine previews need a built
+'^\[|Error|Traceback'`), the `iqm` compiler as `$IQM` (look for an installed one first, and build or
+install it only as `$MSKILL/SKILL.md` section 0 shows), Python 3 and Pillow. The engine previews need a built
 client (`src/redeclipse_linux`). They load no map and take 5 to 30 s, with a full-screen window.
 
 ## 1. Plan
@@ -41,11 +49,43 @@ Work out the following, and ask only about what you can't infer:
 - **The variant folders, files and `mkvanity` line.** The folder is `data/vanities/<name>`
   (lowercase, no spaces), so check the name isn't taken.
 
-Write this to `$SCRATCH/PLAN.md`. **Don't stop here:** go straight on to build it (sections 3 to 5)
-so the plan reaches review with its Blender preview and fit sheets. Stop early only for a question
-the build can't go ahead without (which zone, what it should look like), and ask it then.
+Write this to `$SCRATCH/PLAN.md`. **Don't stop here:** go straight on to design the model (section
+2), so the plan reaches review with its mesh preview. Stop early only for a question the design
+can't go ahead without (which zone, what it should look like), and ask it then.
 
-## 2. Rules that fail silently
+The work has **two reviews**, and placement waits for the first:
+1. **Design** (section 2): the plan, and the model on its own with its textures. It settles what it
+   is, how it looks, its size, its triangles and its colours.
+2. **Placement and fit** (sections 4 to 6): where it sits on the body and on each head, in idle and
+   in motion.
+
+## 2. Design and preview the model, then wait for review
+Build the model on its own, at true size, before working out where it goes on the body.
+- Build it in **its own frame**: Z up, its front facing -Y, and the origin at the point that will
+  sit against the body (the base of a hat, the back of a belt clip). Make the build script a
+  function or a block that only builds it, so placement (section 5) can later reuse it unchanged
+  and only add a matrix and `bake_to_tag`.
+- Size it against the player: about 21.8 units tall, so 1 unit is about 8 cm. A head is about 2.6
+  wide and 4 tall, and the hips are about 5.5 across. Items read better a little larger than real.
+- Paint its textures (diffuse, and a mask for spec, glow and tint areas: `reference/colour.md`) and
+  lay out the UVs now, because the preview shows them.
+- Keep triangles down (section 5 has the budgets), and build any LODs with the same script.
+- Export it with `export_scene_to_iqe` as in section 5 (no reference body, no bake) and render it:
+```bash
+blender --background -noaudio --python $MSKILL/scripts/render_preview.py -- \
+    $SCRATCH/<name>.iqe $SCRATCH/<name>_preview.png --scale 100 --close --no-anim 2>&1 | grep -E '^\[|Error|Traceback'
+```
+Drop `--no-anim` for an animated vanity, so the sheet shows its actions. Render each LOD's `.iqe`
+too. Look at the silhouette, the bevels and thickness, the material split, the textures and the
+LOD's shape. View the painted textures as images too.
+
+**Then stop for the design review.** Link `PLAN.md`, the mesh preview sheet (and each LOD's) and
+the textures (see "Showing images to the user"), with the triangle counts and the size in units. **Wait
+until they approve the design** before section 4. Don't measure the body for placement, bake to a
+tag, stage variant folders or run `vanity_fit.py` before then. If they ask for changes, rebuild,
+rerender and ask again.
+
+## 3. Rules that fail silently
 - **A tag the player lacks, or a variant folder that's missing, draws nothing.** A style-4 item
   needs a folder for every head vanity (and a `proj/` copy when cond has 2 or 4). Check with
   `check_vanity.py`.
@@ -60,7 +100,7 @@ the build can't go ahead without (which zone, what it should look like), and ask
   plates, stripes, straps): `reference/package.md`, "Skin that moves under a rigid vanity".
 - `data/vanities` is **its own git submodule**.
 
-## 3. Tags on the player
+## 4. Tags on the player
 ```bash
 python3 $VSKILL/scripts/player_tags.py --tag tag_headtop --obj $SCRATCH/male.obj --json $SCRATCH/male.json
 ```
@@ -83,7 +123,9 @@ is the player's left**. Male and female share the skeleton. `--obj` writes the p
 Always read the real axes from the script. They're tilted, and the hands and feet move with every
 anim.
 
-## 4. Build in Blender, in place
+## 5. Place the approved model in Blender
+Reuse the approved build unchanged, then position it on the body as it stands (or build straight in
+the tag's frame) and bake it to the tag:
 ```python
 import sys
 sys.path += ["<abs>/.claude/skills/vanity/scripts", "<abs>/.claude/skills/mapmodel/scripts"]
@@ -94,8 +136,7 @@ ref = import_reference("$SCRATCH/male.obj", "$SCRATCH/male.json", "tag_headtop")
 # or model on the body as it stands, then: bake_to_tag([objs...], "$SCRATCH/male.json", "tag_headtop")
 export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...], fps=30, loops=[...])
 ```
-- Model at true size against the reference (a head is about 2.6 wide and 4 tall). Building in the
-  tag's frame means `mdlscale 100`, no `mdltrans`/`mdlyaw`/`mdlroll`, and rig bones that line up
+- Place it at true size against the reference. Building in the tag's frame means `mdlscale 100`, no `mdltrans`/`mdlyaw`/`mdlroll`, and rig bones that line up
   with the tag axes. Don't pass the reference objects to the exporter.
 - Leave a gap of about 0.05 to 0.1 over the surface, because the body deforms as it animates.
 - Each material becomes one mesh. Rigging follows the mapmodel skill. Ignore the exporter's
@@ -104,9 +145,9 @@ export_scene_to_iqe("$SCRATCH/<name>.iqe", [objs...], rig_or_None, actions=[...]
   past about 500 (budgets in `reference/package.md`, "Triangle budget").
 - Shared mesh, shared textures: put `mesh.iqm` and textures at `vanities/<name>/`, and have each
   variant's cfg reference them with `../`. Compile with
-  `iqm $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
+  `$IQM $SCRATCH/stage/vanities/<name>/mesh.iqm $SCRATCH/<name>.iqe`.
 
-## 5. Stage, configure, preview and fit in Blender, then wait for review
+## 6. Stage, configure and fit in Blender, then wait for review
 Stage outside the submodule until it's right: `$SCRATCH/stage/vanities/<name>/...`, plus a copy of
 `package.cfg` with your `mkvanity` line appended. Every script takes `-p $SCRATCH/stage` and
 prefers the staged files. Copy the cfg settings of a similar shipped vanity:
@@ -137,23 +178,18 @@ Fix it per variant with `mdltrans`, `mdlscale` and `mdlroll`. Other heads differ
 `crouch` and `power slide`. For an item on the skin, run
 `python3 $VSKILL/scripts/tag_drift.py vanities/<name> -p $SCRATCH/stage` and put its table in the review.
 
-**Preview the mesh on its own** (the fit sheet draws it in flat orange at body scale, too small to
-judge its shape):
-```bash
-blender --background -noaudio --python $MSKILL/scripts/render_preview.py -- \
-    $SCRATCH/<name>.iqe $SCRATCH/<name>_preview.png --scale 100 --no-anim 2>&1 | grep -E '^\[|Error|Traceback'
-```
-Drop `--no-anim` for an animated vanity, so the sheet shows its actions. Render each LOD's `.iqe`
-too. Look at the silhouette, the bevels and thickness, the material split and the LOD's shape.
+The fit sheet draws the vanity in flat orange at body scale, too small to judge its shape: that
+was the design review's job (section 2).
 
-**Then stop for review, with everything from Blender at once.** Give the user the full paths of:
-`PLAN.md`, the mesh preview sheet (and each LOD's), each variant's fit sheet and the animated poses
-you checked. Include the triangle counts and the staged files. **Wait until they approve them**
-before section 6. Don't write into `data/vanities` or `package.cfg`, or run `vanity_shots.py`,
-`vanity_thumbs.py` or anything else that opens the game, before then. If a later fix changes the
-mesh or a variant's placement, rerender the preview and fit sheets and get them approved again.
+**Then stop for the placement review, with everything from Blender at once.** Link each
+variant's fit sheet and the animated poses you checked (and the `tag_drift.py` table,
+if any), with any placement changes to `PLAN.md` and the staged files. **Wait until they approve
+them** before section 7. Don't write into `data/vanities` or `package.cfg`, or run
+`vanity_shots.py`, `vanity_thumbs.py` or anything else that opens the game, before then. If a later
+fix changes the mesh, rerender its preview and get the design approved again (section 2) before
+refitting. If it changes a variant's placement, rerender the fit sheets and get them approved again.
 
-## 6. Verify
+## 7. Verify
 1. `python3 $VSKILL/scripts/check_vanity.py <name> -p $SCRATCH/stage` checks the package.cfg entry,
    every folder the engine resolves, and each cfg and its LODs (textures, meshes, anims). Fix it
    until it reports 0 problems. It opens no game, so it's also fine before the review. `--all`
@@ -165,6 +201,9 @@ mesh or a variant's placement, rerender the preview and fit sheets and get them 
    python3 $VSKILL/scripts/vanity_shots.py $SCRATCH/shots -p $SCRATCH/stage \
        "<name>" "<name>:body=female,yaw=90" "head/trooper+<name>:yaw=200" "<name>:gif,dur=2000,frames=20"
    ```
+   The camera centres on the zone's tag, so an item far from it falls out of frame: `tag_waist`
+   sits behind the hips, and an item on the hip needs `up=`, a larger `dist=` (about 20) and a
+   `yaw=` facing it (90 is the player's left side). Try a few yaws in one run.
    This catches textures, masks, glow, tints and lighting, which the fit can't. For a team-tinted
    item, shoot `team=0`, `1` and `2`. For one that inherits the wearer's pattern (`mdlmixer 2`),
    shoot a few patterns with `mixer=` (tiger, bands, zebra, and `split` with each team). A composite skin needs a GIF of 20 frames or more. The
@@ -177,23 +216,24 @@ mesh or a variant's placement, rerender the preview and fit sheets and get them 
    ```
    A flat item needs pitch, or it shows edge-on. Naming a LOD folder is the only way to see a LOD.
 
-## 7. Fixing or animating an existing vanity
+## 8. Fixing or animating an existing vanity
 - Find every folder first with `check_vanity.py <ref>`. A cfg change applies to one head or body.
   A mesh change applies to every variant that loads it.
+- If the mesh changes, preview it on its own first and wait for the design review (section 2).
 - Refit each variant with `vanity_fit.py`. Change only that variant's offsets, and keep `proj/` in
-  step. Show the refit sheets (and a mesh preview if the mesh changed) and wait for approval before
-  the engine shots, as in section 5.
+  step. Show the refit sheets and wait for approval before the engine shots, as in section 6.
 - To animate it, rebuild the mesh with a rig (convert the existing geometry as
   `$MSKILL/reference/existing-models.md` does for OBJs, or rebuild it), then bind `iqmanim` in
   **every** variant cfg.
 
-## 8. Hand-off
+## 9. Hand-off
 - Report the files added under `data/vanities/` and the `mkvanity` line.
 - Report the zone, tag, cond and style, and what they mean for players.
 - Report every variant and any per-variant offsets, and note any heads it deliberately doesn't
   support.
 - Report the texture paths, the tint slots and how it looks in free-for-all and team games, the
   anim bindings, and the size.
-- Show the mesh preview, the fit sheets, the shots and the menu thumbnail.
+- Link the mesh preview, the fit sheets, the shots and the menu thumbnail (see "Showing images to
+  the user").
 - **Leave the files uncommitted.** Ask before creating a branch, committing or pushing, in base
   or in the `data/vanities` submodule.
