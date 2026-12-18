@@ -103,9 +103,10 @@ rerender and ask again.
   aim pitch about its tag unless it has bones (`disablepitch()` in `src/engine/skelmodel.h`), while
   the player bends only at `spine`, `ribs`, the arms and the head (`iqmpitch` in
   `actors/player/player.cfg`). So a static item on `tag_waist` or the feet swings off the body as
-  the player looks up and down. Put `iqmpitch "" 0` straight after `iqmload` in every cfg of such
-  an item (each variant, `proj/` and LOD), and check any vanity with `aimpitch=60` and `-60` in
-  `vanity_shots.py`. The shipped plunger lacks it.
+  the player looks up and down. Put `iqmpitch "" 0` straight after `iqmload` in every worn cfg of
+  such an item (each variant and its LODs), and check any vanity with `aimpitch=60` and `-60` in
+  `vanity_shots.py`. **Leave it out of `proj/` cfgs:** a thrown-off copy is drawn with the
+  projectile's own pitch, and `iqmpitch "" 0` would stop it pitching as it tumbles. The shipped plunger lacks it.
 - **The skin slides under a rigid vanity in a match.** It's rigid on its tag's bone, but weapon
   poses drag the back and chest sideways by up to 0.6 units against it, while the menu's idle pose
   shows it lined up. Run `tag_drift.py` on anything that sits on the skin along a line (spine
@@ -181,8 +182,9 @@ mdllodpixels lod1 128
 ```
 Texture paths: a plain path is relative to this cfg's folder, and `/vanities/...` is relative to
 `data/`. The mask is R spec, G glow, B envmap. The normal map is OpenGL style, green (+Y) up
-(`$MSKILL/SKILL.md` section 5 says how to make one). Each `proj/iqm.cfg` is the same file with one
-more `../` on each path.
+(`$MSKILL/SKILL.md` section 5 says how to make one). Each `proj/iqm.cfg` loads the same files with one
+more `../` on each path, but poses the item for the floor, not the tag (`reference/package.md`,
+"Thrown-off copies").
 
 **Fit each variant on its body and head** (fast, no game window):
 ```bash
@@ -240,7 +242,7 @@ refitting. If it changes a variant's placement, rerender the fit sheets and get 
   A mesh change applies to every variant that loads it.
 - If the mesh changes, preview it on its own first and wait for the design review (section 2).
 - Refit each variant with `vanity_fit.py`. Change only that variant's offsets, and keep `proj/` in
-  step. Show the refit sheets and wait for approval before the engine shots, as in section 6.
+  step with its files (its floor pose stays its own). Show the refit sheets and wait for approval before the engine shots, as in section 6.
 - To animate it, rebuild the mesh with a rig (convert the existing geometry as
   `$MSKILL/reference/existing-models.md` does for OBJs, or rebuild it), then bind `iqmanim` in
   **every** variant cfg.
@@ -256,3 +258,6 @@ refitting. If it changes a variant's placement, rerender the fit sheets and get 
   the user").
 - **Leave the files uncommitted.** Ask before creating a branch, committing or pushing, in base
   or in the `data/vanities` submodule.
+- To change an open pull request's description, `gh pr edit --body-file` can fail on
+  redeclipse repos with a GraphQL error about Projects (classic) being deprecated. Use the REST API
+  instead: `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@<file>`.

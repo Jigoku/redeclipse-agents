@@ -8,7 +8,9 @@ offsets shows it. TARGET is the same model (same build, same vertex order) place
 variant wants it, in the same tag's frame: for example the build exported again with this body's
 placement before bake_to_tag. Prints the cfg lines and checks them through attach_matrix (the
 composition vanity_fit.py and the engine use: Rz(yaw) Rx(-roll) Ry(pitch), then mdltrans, in
-engine space with Y mirrored). The move must be rigid: a different shape needs its own mesh.
+engine space with Y mirrored). The move must be rigid: a different shape needs its own mesh. It
+exits with an error when the lines don't reproduce TARGET (a non-rigid move, or a turn exactly on
+the singularity, such as a pure 90 degree roll, which you write by hand).
 """
 import math
 import os
@@ -53,8 +55,11 @@ def main():
         return
     scale = float(args[args.index("--scale") + 1]) if "--scale" in args else 100.0
     yaw, pitch, roll, trans, err = offsets(verts(args[0]), verts(args[1]), scale)
+    print(f"// largest vertex error through attach_matrix: {err:.5f}", file=sys.stderr)
+    if err > 0.01:
+        sys.exit("the offsets found don't reproduce TARGET: either the move isn't rigid (give it its own mesh), "
+                 "or it's a turn on the yaw/roll singularity (pitch or roll of exactly 90): write those angles by hand")
     print(f"mdlyaw {yaw:.3f}\nmdlpitch {pitch:.3f}\nmdlroll {roll:.3f}\nmdltrans {trans[0]:.4f} {trans[1]:.4f} {trans[2]:.4f}")
-    print(f"// largest vertex error through attach_matrix: {err:.5f}" + ("  (not rigid: give it its own mesh)" if err > 0.01 else ""), file=sys.stderr)
 
 
 if __name__ == "__main__":

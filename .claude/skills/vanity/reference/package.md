@@ -20,6 +20,9 @@ mkvanity  3  "crown"  "Crown"  "tag_headtop"  7  4  [-0.5 0 0]  [330 0 330]
     while headless.
   - `4` throws it off when the player is obliterated.
   - With 2 or 4, a `proj/` variant is required. Head items use 7, back items 5, and feet 0 or 4.
+  - Nothing else throws it: a suicide (`suicide`, or falling into death material) neither
+    obliterates nor beheads, so it never throws a vanity. See "Thrown-off copies" for how the
+    `proj/` copy is posed.
 - **style** bits choose the **folder** it loads from (`vanityfile()`):
 
   | style | folder (relative to data/) | used by |
@@ -55,6 +58,29 @@ in engine space (Y mirrored from Blender and file space; the scripts handle it).
 - `mdlscale 100` means one model unit is one world unit: the player's own `mdlscale 130.9` doesn't
   scale its vanities.
 - A vanity can override the tag's offset from its bone with `mdlparenttag <tag> tx ty tz rx ry rz`.
+- **`tag_waist` has Y up and Z out of the back** (it's on the `hips` bone). A mesh built upright
+  like a mapmodel (Z up, base at z=0, so it also works as a prop) needs a pitch of about ±85° to
+  sit there. Near ±90° pitch, `mdlyaw` and `mdlroll` turn about almost the same axis, so
+  hand-nudging them feels coupled: rerun `variant_offsets.py` on a refitted placement rather than
+  editing the angles by hand. Building the mesh in the tag's frame keeps the cfg angles small.
+- `variant_offsets.py` can't solve a turn that sits exactly on that singularity (a pure ±90° roll
+  with no yaw or pitch) and exits when its check fails. Write exact quarter turns by hand and
+  check them with `vanity_fit.py`.
+
+## Thrown-off copies (`proj/`)
+With cond 2 or 4 the engine throws the item off as a projectile (`PROJ_VANITY` in
+`src/game/projs.cpp`), loading the variant's `proj/` folder as a plain model (no tag):
+- It leaves from the zone's tag: the head for zones 0 and 2 to 6, the back for 7, the toes for 8
+  and 9, the shoulders for 10 and 11, the waist for 12, and the body centre for 1.
+- In flight it tumbles (yaw, pitch and roll change with its velocity). **Once it stops, its pitch and
+  roll settle back to 0**, so the `proj/` cfg's own pose is how it lies on the floor.
+- It collides as a box of radius and height 1 around its origin, so **the floor is 1 unit below
+  the model's origin** when it rests. Pose it in its cfg so it lies the way it should with its
+  lowest point at z = -1 and its centre near the origin, so it tumbles about its middle. For
+  example the walkie_talkie (upright mesh, screen facing -Y) lies screen up with
+  `mdlroll -90` and `mdltrans 0 -0.56 -1.78`.
+- No `iqmpitch "" 0` here (see SKILL.md): the projectile's pitch has to reach the model.
+- Give each `proj/` its `lod1/` like any variant.
 
 ## Animation
 A vanity has no state of its own: it plays the anim **named like the player's current anim**

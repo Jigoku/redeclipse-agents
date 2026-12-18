@@ -41,6 +41,8 @@ def main():
             refs.append(a[i].strip("/"))
         i += 1
     data = os.path.abspath("data")
+    if not os.path.isfile(os.path.join(data, "actors", "player", "male", "iqm.cfg")):
+        sys.exit("no data/actors/player: run from the root of redeclipse-base")
     roots.append(data)
     pkgpath = next((os.path.join(r, "vanities", "package.cfg") for r in roots
                     if os.path.isfile(os.path.join(r, "vanities", "package.cfg"))), None)
