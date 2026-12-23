@@ -96,7 +96,7 @@ newui pthumbs $SURFACE_FOREGROUND [
     for line in ep.engine_problems(text):
         print("engine:", line)
 
-    from PIL import Image, ImageDraw
+    from PIL import Image
     written, box = [], {}
 
     def load(path, bg):
@@ -119,18 +119,7 @@ newui pthumbs $SURFACE_FOREGROUND [
         written.append((s["label"], path))
         print("wrote", path)
     if grid and shots:
-        cols = min(cols, len(shots))
-        rows = (len(shots) + cols - 1) // cols
-        cap = 20
-        sheet = Image.new("RGB", (cols * (size + 4) + 4, rows * (size + cap + 4) + 4), (40, 40, 40))
-        d = ImageDraw.Draw(sheet)
-        for i, s in enumerate(shots):
-            cx, cy = 4 + (i % cols) * (size + 4), 4 + (i // cols) * (size + cap + 4)
-            sheet.paste(s["still"], (cx, cy))
-            d.text((cx + 4, cy + size + 4), s["label"], fill=(230, 230, 230))
-        path = os.path.join(out_dir, grid + ".png")
-        sheet.save(path)
-        print("wrote", path)
+        ep.save_grid([(s["label"], s["still"]) for s in shots], os.path.join(out_dir, grid + ".png"), size, cols)
     ep.finish(home, keep)
     return written
 

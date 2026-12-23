@@ -113,6 +113,23 @@ def crop_to_colour(im, colour, tol=3):
     return box
 
 
+def save_grid(tiles, path, size=256, cols=4):
+    """tiles: [(label, image)]. One captioned sheet, which is cheaper to view than each image."""
+    from PIL import Image, ImageDraw
+    cols, cap = min(cols, len(tiles)), 20
+    rows = (len(tiles) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * (size + 4) + 4, rows * (size + cap + 4) + 4), (40, 40, 40))
+    d = ImageDraw.Draw(sheet)
+    for i, (label, im) in enumerate(tiles):
+        x, y = 4 + (i % cols) * (size + 4), 4 + (i // cols) * (size + cap + 4)
+        sheet.paste(im if im.size == (size, size) else im.resize((size, size), Image.LANCZOS), (x, y))
+        while len(label) > 4 and d.textlength(label) > size - 8:    # keep it off the next caption
+            label = label[:-3] + ".."
+        d.text((x + 4, y + size + 4), label, fill=(230, 230, 230))
+    sheet.save(path)
+    print("wrote", path)
+
+
 def save_gif(frames, path, frame_ms):
     """frame_ms: one duration for every frame, or a list with one per frame."""
     from PIL import Image

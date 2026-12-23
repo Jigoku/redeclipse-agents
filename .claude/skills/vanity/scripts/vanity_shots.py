@@ -36,7 +36,8 @@ SPEC is the vanities to wear (package.cfg refs, joined with +), then :key=value 
     label=NAME    output file name. Default from the vanities and options.
 A head vanity is added for you (head/default) unless the list has one. -p DIR adds a data root
 searched before data/ (DIR holds vanities/<ref>/...); package.cfg is read from the first root that has
-one, so a staged package.cfg with your new mkvanity line takes over. It runs headless,
+one, so a staged package.cfg with your new mkvanity line takes over. With more than one
+shot it also writes grid.png, a captioned sheet of them all (a GIF's first frame). It runs headless,
 for 4 s plus about 1.5 s a shot (no map loads). Needs Pillow (python3-pil). Launches through the preview skill's engine_preview.py.
 """
 import math
@@ -191,13 +192,17 @@ newui vshots $SURFACE_FOREGROUND [
     for s in shots:
         src = os.path.join(src_dir, s["label"])
         if not s["gif"]:
-            load(src + ".png").save(os.path.join(out_dir, s["label"] + ".png"))
+            s["still"] = load(src + ".png")
+            s["still"].save(os.path.join(out_dir, s["label"] + ".png"))
             print("wrote", os.path.join(out_dir, s["label"] + ".png"))
         else:
             frames = [load(os.path.join(src, f"f{k:03d}.png")) for k in range(s["n"])]
+            s["still"] = frames[0]
             gif = os.path.join(out_dir, s["label"] + ".gif")
             ep.save_gif(frames, gif, s["dur"])
             print("wrote", gif, f"({s['n']} frames)")
+    if len(shots) > 1:
+        ep.save_grid([(s["label"], s["still"]) for s in shots], os.path.join(out_dir, "grid.png"))
     ep.finish(home, keep)
 
 

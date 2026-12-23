@@ -10,7 +10,8 @@ Pillow. The client runs headless on the GPU and silent (`engine_preview.py` uses
 driver), so no window opens. If a script warns about `llvmpipe`, it fell back to software rendering. Scripts are in `.claude/skills/preview/scripts/`
 (`$PSKILL` below). Write output to the scratch folder (`$SCRATCH`). `-p DIR` adds a data root,
 searched before `data/`, for staged models. Each script prints its full options with `-h`.
-View every image it writes, and link the ones the user should see (see "Showing images to the
+Where a script writes a `grid.png`, view that first and open a single image only for a closer look;
+otherwise view every image it writes. Link the ones the user should see (see "Showing images to the
 user").
 
 For a model being built with `/mapmodel` or `/vanity`, run these only after the user has approved

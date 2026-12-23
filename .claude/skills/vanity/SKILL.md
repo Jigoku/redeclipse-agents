@@ -216,7 +216,8 @@ refitting. If it changes a variant's placement, rerender the fit sheets and get 
    audits the whole pack, which already lacks some head variants (pumpkin, jauwn), so report those
    rather than fix them unless asked. Its output is long, so pipe it through `tail -1`, or
    `grep <name>`.
-2. **See it in the engine** through the game's player preview, and view every image:
+2. **See it in the engine** through the game's player preview. View its `grid.png` first (every
+   shot, captioned), then open only the single shots and GIFs that need a closer look:
    ```bash
    python3 $VSKILL/scripts/vanity_shots.py $SCRATCH/shots -p $SCRATCH/stage \
        "<name>" "<name>:body=female,yaw=90" "head/trooper+<name>:yaw=200" "<name>:gif,dur=2000,frames=20"
