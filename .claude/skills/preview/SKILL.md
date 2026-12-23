@@ -53,7 +53,7 @@ python3 $PSKILL/scripts/ingame_shots.py $SCRATCH/shots -p $SCRATCH/stage \
 ```
 The options are `anim=` (an engine anim name, default `mapmodel` if bound), `at=MS|end` (default
 `end` for trigger anims, the held pose), `gif`, and `+` to chain anims in one GIF. There is also
-`hold=`, `frames=`, `view=AZ/EL` (azimuth 0 looks at the model's +Y side; a flat model wants
+`hold=`, `frames=`, `up=UNITS` (raises a flying model off the floor), `view=AZ/EL` (azimuth 0 looks at the model's +Y side; a flat model wants
 `view=40/50`), `zoom=`, `fov=`, `yaw=` (the entity's) and `label=`. `--keep` keeps the home folder
 and its `maps/showcase.mpz`.
 

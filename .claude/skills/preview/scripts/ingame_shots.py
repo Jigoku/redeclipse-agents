@@ -24,6 +24,7 @@ SPEC is a model folder relative to a data root, optionally followed by :key=valu
     zoom=F        >1 moves closer. Default 1.
     fov=DEG       camera field of view. Default 50.
     yaw=DEG       entity yaw. Default 0.
+    up=UNITS      raise the model off the floor (default 0), for one that flies or dips below its origin
     label=NAME    output file name. Default: the model folder's name, plus _<anim> when anim= is given.
 
 -p DIR adds a data root, for models staged outside data/ (the folder that holds <pack>/<name>).
@@ -148,7 +149,11 @@ def main():
         for j, a in enumerate(chain if sp.get("gif") else chain[:1]):
             file, action, fps = cfg["anims"][a]
             fa = iqm_info(os.path.join(mdir, file))[2] if file != cfg["file"] else actions
-            count, ifps = fa.get(action, (1, 30))
+            if not action:                         # the file's first anim, as findskelanim() picks it
+                action = next(iter(fa), "")
+            if action not in fa:
+                sys.exit(f"{sp['path']}: {file} has no anim '{action}' (has {sorted(fa)})")
+            count, ifps = fa[action]
             fps = fps or ifps or 30
             alen = count * 1000 / fps
             loops = a in ("mapmodel", "idle") or a.startswith("walk")
@@ -170,9 +175,9 @@ def main():
                 frames[-1] = frames[-1][:2] + (float(sp.get("hold", 600)),)
         label = sp.get("label") or os.path.basename(sp["path"]) + \
             (f"_{re.sub('[ +]', '_', sp['anim'])}" if "anim" in sp else "")
-        pos = (0, 0, FLOOR)                        # placed on the grid below
+        pos = (0, 0, FLOOR + float(sp.get("up", 0)))   # x and y are set on the grid below
         az, el = (float(v) for v in sp.get("view", "35/15").split("/"))
-        shots.append(dict(label=label, model=models.index(sp["path"]), yaw=int(float(sp.get("yaw", 0))),
+        shots.append(dict(label=label, pos=pos, model=models.index(sp["path"]), yaw=int(float(sp.get("yaw", 0))),
                           anim=frames[0][0], frames=frames, gif=bool(sp.get("gif")), fov=int(float(sp.get("fov", 50))), lo=lo, hi=hi, radius=radius,
                           view=(az, el), zoom=float(sp.get("zoom", 1))))
     # One grid cell per shot, wide enough that neighbours stay small in the background. Rows
@@ -183,9 +188,10 @@ def main():
         sys.exit("too many shots or too big a model for one 1024-unit map: split them over several runs")
     for k, s in enumerate(shots):
         x, y = 64 + cell * (k % cols + 0.5), 960 - cell * (k // cols + 0.5)
-        s["pos"] = (x, y, FLOOR)
+        z = s["pos"][2]
+        s["pos"] = (x, y, z)
         lo, hi = s["lo"], s["hi"]
-        center = (x + (lo[0] + hi[0]) / 2, y + (lo[1] + hi[1]) / 2, FLOOR + (lo[2] + hi[2]) / 2)
+        center = (x + (lo[0] + hi[0]) / 2, y + (lo[1] + hi[1]) / 2, z + (lo[2] + hi[2]) / 2)
         s["cam"] = camera(center, s["radius"], *s["view"], s["fov"], s["zoom"])
 
     setup = ["mapshotsize %d" % size, "if (= $editing 0) [edittoggle]", "mapmodelreset 0",
