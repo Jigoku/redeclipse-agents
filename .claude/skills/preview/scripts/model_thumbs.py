@@ -25,7 +25,7 @@ to a captioned contact sheet, OUTDIR/<grid>.png (default grid; --grid "" for non
 The framing is the menu's: the model is fitted by its own bounding box, so it fills the square
 whatever its size. Previews never switch LOD (MDL_NOLOD): pass a lod folder to see one.
 -p ROOT adds a data root searched before data/, for staged models. Run from a redeclipse-base
-clone with a built client. A game window opens for about 3 s plus 1.3 s a still (a GIF its dur).
+clone with a built client. It runs headless for about 3 s plus 1.3 s a still (a GIF its dur).
 Needs Pillow.
 """
 import os
@@ -91,7 +91,7 @@ newui pthumbs $SURFACE_FOREGROUND [
     ]
 ]
 ''' + ep.chain(steps)
-    print(f"running the client for about {ep.chain_ms(steps) // 1000 + 2} s (a full-screen window opens)...", flush=True)
+    print(f"running the client for about {ep.chain_ms(steps) // 1000 + 2} s, headless...", flush=True)
     home, text = ep.run(repo, script, roots, client, name="pthumbs", keep=keep)
     for line in ep.engine_problems(text):
         print("engine:", line)

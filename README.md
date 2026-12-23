@@ -38,8 +38,8 @@ ln -s "$PWD/redeclipse-agents/.claude" /path/to/redeclipse-base/.claude   # upda
   folder, which needs `git`, `make` and a C++ compiler, and ask before installing it to
   `~/.local/bin` for later sessions.
 - **Python 3**, with Pillow for the previews.
-- **A built client** (`src/redeclipse_linux`), for `/preview` and the in-engine checks. A game
-  window opens for a few seconds while they run. A client built with Steam or Discord finds their
+- **A built client** (`src/redeclipse_linux`), for `/preview` and the in-engine checks. It
+  runs headless on the GPU, so no window opens. A client built with Steam or Discord finds their
   libraries in `bin/<arch>`, as `redeclipse.sh` arranges.
 
 Every image the skills want you to see comes as a link in the reply, so you can open it from the

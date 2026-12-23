@@ -32,7 +32,7 @@ or by a folder followed by filenames. View each image yourself before you link i
 `blender` 3.6+ (run it as `blender --background -noaudio --python X.py 2>&1 | grep -E
 '^\[|Error|Traceback'`), the `iqm` compiler as `$IQM` (look for an installed one first, and build or
 install it only as `$MSKILL/SKILL.md` section 0 shows), Python 3 and Pillow. The engine previews need a built
-client (`src/redeclipse_linux`). They load no map and take 5 to 30 s, with a full-screen window.
+client (`src/redeclipse_linux`). They load no map and take 5 to 30 s, headless.
 
 ## 1. Plan
 Work out the following, and ask only about what you can't infer:
@@ -186,7 +186,7 @@ Texture paths: a plain path is relative to this cfg's folder, and `/vanities/...
 more `../` on each path, but poses the item for the floor, not the tag (`reference/package.md`,
 "Thrown-off copies").
 
-**Fit each variant on its body and head** (fast, no game window):
+**Fit each variant on its body and head** (fast, without the game):
 ```bash
 python3 $VSKILL/scripts/vanity_fit.py vanities/<name>/head/default/female $SCRATCH/fit.png -p $SCRATCH/stage \
     [--head head/trooper] [--anim "run forward" --frame 6]

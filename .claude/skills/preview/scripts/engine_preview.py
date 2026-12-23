@@ -2,7 +2,8 @@
 
 Shared by model_thumbs.py, ingame_shots.py and the vanity skill's shot scripts: reuse it for any
 new preview script. A fresh home folder is used each time, so the player's own settings never leak
-in. Most scripts load no map, which saves most of the time a run takes:
+in. It runs headless on the GPU, with SDL's offscreen driver: no window opens, and it's silent.
+Most scripts load no map, which saves most of the time a run takes:
 - the first-run welcome only opens for a player with no name, so autoexec.cfg sets one;
 - the mouse pointer is hidden (cursorblend 0);
 - the main menu reopens itself while no map is loaded, so close it (PRE_SHOT) at least about
@@ -26,6 +27,9 @@ import tempfile
 START = 1500                                   # ms from launch until the UI can be shown
 PRE_SHOT = "hideui main; hideui main_overlay"  # run at least ~500 ms before a screenshot
 DONE = "PREVIEWDONE"
+SIZE = (1920, 1080)                            # a screenshot's size. -dF0 lets it pass the 1024x768 offscreen desktop
+# the offscreen display reports 0 Hz, which the default limits follow: without these it runs at 1 fps
+FPS = "maxfps 60\nmenufps 60\n"
 
 
 def client_path(repo, client=None):
@@ -41,17 +45,21 @@ def run(repo, script, roots=(), client=None, name="preview", keep=False, timeout
     home = tempfile.mkdtemp(prefix="re_preview_")
     # silent: init.cfg runs before the sound device opens (main.cpp), so not even the menu music starts
     with open(os.path.join(home, "init.cfg"), "w") as fh:
-        fh.write("soundmastervol 0\n")
+        fh.write("soundmastervol 0\n" + FPS)
     with open(os.path.join(home, "autoexec.cfg"), "w") as fh:
-        fh.write("soundmastervol 0\n")
+        fh.write("soundmastervol 0\n" + FPS)
         fh.write(f'playername "{name}"\n')    # a named player gets no first-run welcome
         fh.write("cursorblend 0\n")            # and no mouse pointer in the shots
     with open(os.path.join(home, "preview.cfg"), "w") as fh:
         fh.write(script)
     log = os.path.join(home, "log.txt")
-    cmd = [client_path(repo, client), f"-h{home}", f"-g{log}", "-xexec preview.cfg"] + [f"-p{os.path.abspath(r)}" for r in roots]
+    cmd = [client_path(repo, client), f"-h{home}", f"-g{log}", "-xexec preview.cfg",
+           f"-dw{SIZE[0]}", f"-dh{SIZE[1]}", "-df0", "-dF0"] + [f"-p{os.path.abspath(r)}" for r in roots]
     # the client links libsteam_api and libdiscord-rpc from bin/<arch>, as redeclipse.sh arranges
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    xdg = os.path.join(home, "xdg")        # an empty runtime folder keeps it off the user's Discord
+    os.mkdir(xdg, 0o700)
+    env.update(SDL_VIDEODRIVER="offscreen", ALSOFT_DRIVERS="null", XDG_RUNTIME_DIR=xdg)
     arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(platform.machine().lower(), "x86")
     libdir = os.path.join(os.path.abspath(repo), "bin", arch)
     if os.path.isdir(libdir):
@@ -60,9 +68,11 @@ def run(repo, script, roots=(), client=None, name="preview", keep=False, timeout
     text = open(log, errors="replace").read() if os.path.exists(log) else ""
     if DONE not in text:
         err = proc.stderr.decode(errors="replace").strip()
-        if not text and err:   # it never started (a missing library, no display): say why
+        if not text and err:   # it never started (a missing library, no EGL): say why
             sys.exit(f"the client didn't start: {err.splitlines()[-1]}")
         sys.exit(f"the client stopped before the shots were done; see {log}")
+    if "llvmpipe" in text:
+        print("warning: the client used software rendering (llvmpipe), not the GPU")
     return home, text
 
 

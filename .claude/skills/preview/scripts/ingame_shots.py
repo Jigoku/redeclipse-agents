@@ -27,7 +27,7 @@ SPEC is a model folder relative to a data root, optionally followed by :key=valu
     label=NAME    output file name. Default: the model folder's name, plus _<anim> when anim= is given.
 
 -p DIR adds a data root, for models staged outside data/ (the folder that holds <pack>/<name>).
-Run it from the root of a redeclipse-base clone with a built client. A game window opens for
+Run it from the root of a redeclipse-base clone with a built client. It runs headless for
 about 15 s. The engine writes frames into a throwaway home folder; --keep leaves it,
 with its showcase map (maps/showcase.mpz), for a look around. Needs Pillow for GIFs.
 Unlike model_thumbs.py this loads a map: a lit floor, real scale and world lighting, so it is
@@ -217,7 +217,7 @@ def main():
     steps = [(500, "map showcase"), (1500, "if (= $editing 0) [edittoggle]"),
              (500, "; ".join(setup)), (2500, 'savemapshot "shots/warmup"'),
              (3000, "; ".join(run) + '; savemap "showcase"')]
-    print(f"running the client for about {ep.chain_ms(steps, 0) // 1000 + 3} s (a window opens)...", flush=True)
+    print(f"running the client for about {ep.chain_ms(steps, 0) // 1000 + 3} s, headless...", flush=True)
     home, text = ep.run(repo, ep.chain(steps, start=0), roots[:-1], client, name="shots", timeout=600)
     for line in ep.engine_problems(text):
         print("engine:", line)

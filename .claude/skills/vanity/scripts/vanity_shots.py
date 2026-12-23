@@ -36,8 +36,8 @@ SPEC is the vanities to wear (package.cfg refs, joined with +), then :key=value 
     label=NAME    output file name. Default from the vanities and options.
 A head vanity is added for you (head/default) unless the list has one. -p DIR adds a data root
 searched before data/ (DIR holds vanities/<ref>/...); package.cfg is read from the first root that has
-one, so a staged package.cfg with your new mkvanity line takes over. A game window opens, full
-screen, for 4 s plus about 1.5 s a shot (no map loads). Needs Pillow (python3-pil). Launches through the preview skill's engine_preview.py.
+one, so a staged package.cfg with your new mkvanity line takes over. It runs headless,
+for 4 s plus about 1.5 s a shot (no map loads). Needs Pillow (python3-pil). Launches through the preview skill's engine_preview.py.
 """
 import math
 import os
@@ -173,7 +173,7 @@ newui vshots $SURFACE_FOREGROUND [
     xy = max(radius, (height + aboveeye) / 4)
     d0 = max(math.hypot(xy, xy), math.sqrt(2 * xy * xy + zrad * zrad)) / math.sin(math.radians(fov / 2))
     ui = ui % dict(d0=d0, ez=height - zrad)
-    print(f"running the client for about {ep.chain_ms(steps) // 1000 + 2} s (a full-screen window opens)...", flush=True)
+    print(f"running the client for about {ep.chain_ms(steps) // 1000 + 2} s, headless...", flush=True)
     home, text = ep.run(repo, ui + ep.chain(steps), roots, client, name="vshots", keep=keep)
     for line in ep.engine_problems(text):
         print("engine:", line)
