@@ -113,6 +113,16 @@ def crop_to_colour(im, colour, tol=3):
     return box
 
 
+def unique_label(label, gif, shots):
+    """label, or label_2, label_3... if a shot in shots already writes that file (a still and a GIF
+    can share a label)."""
+    used = {s["label"] for s in shots if s["gif"] == gif}
+    n, new = 2, label
+    while new in used:
+        new, n = f"{label}_{n}", n + 1
+    return new
+
+
 def save_grid(tiles, path, size=256, cols=4):
     """tiles: [(label, image)]. One captioned sheet, which is cheaper to view than each image."""
     from PIL import Image, ImageDraw

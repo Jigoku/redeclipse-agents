@@ -116,6 +116,7 @@ def main():
             "".join(f"_{k}{sp[k]}" for k in ("body", "yaw", "pitch", "aimpitch", "dist", "up", "anim", "at", "aim", "priv", "team", "mixer") if k in sp and sp[k] is not True)
         label = re.sub(r"[^\w.-]+", "_", label)
         gif = bool(sp.get("gif"))
+        label = ep.unique_label(label, gif, shots)
         n = int(sp.get("frames", 24)) if gif else 1
         dur = float(sp.get("dur", 1000))
         state = dict(vanity=" ".join(refs), model=1 if body == "female" else 0,

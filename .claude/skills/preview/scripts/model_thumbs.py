@@ -61,6 +61,7 @@ def render(out_dir, specs, roots=(), size=256, grid="grid", cols=4, client=None,
     for sp in specs:
         label = re.sub(r"[^\w.-]+", "_", sp.get("label") or sp["model"].replace("/", "-"))
         gif = bool(sp.get("gif"))
+        label = ep.unique_label(label, gif, shots)
         n = int(sp.get("frames", 20)) if gif else 1
         dur = float(sp.get("dur", 2000))
         x, y, z = (sp.get("offset") or "0/0/0").split("/")

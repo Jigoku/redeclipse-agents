@@ -175,6 +175,7 @@ def main():
                 frames[-1] = frames[-1][:2] + (float(sp.get("hold", 600)),)
         label = sp.get("label") or os.path.basename(sp["path"]) + \
             (f"_{re.sub('[ +]', '_', sp['anim'])}" if "anim" in sp else "")
+        label = ep.unique_label(label, bool(sp.get("gif")), shots)
         pos = (0, 0, FLOOR + float(sp.get("up", 0)))   # x and y are set on the grid below
         az, el = (float(v) for v in sp.get("view", "35/15").split("/"))
         shots.append(dict(label=label, pos=pos, model=models.index(sp["path"]), yaw=int(float(sp.get("yaw", 0))),
