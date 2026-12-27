@@ -74,11 +74,17 @@ With cond 2 or 4 the engine throws the item off as a projectile (`PROJ_VANITY` i
   and 9, the shoulders for 10 and 11, the waist for 12, and the body centre for 1.
 - In flight it tumbles (yaw, pitch and roll change with its velocity). **Once it stops, its pitch and
   roll settle back to 0**, so the `proj/` cfg's own pose is how it lies on the floor.
-- It collides as a box of radius and height 1 around its origin, so **the floor is 1 unit below
-  the model's origin** when it rests. Pose it in its cfg so it lies the way it should with its
-  lowest point at z = -1 and its centre near the origin, so it tumbles about its middle. For
-  example the walkie_talkie (upright mesh, screen facing -Y) lies screen up with
-  `mdlroll -90` and `mdltrans 0 -0.56 -1.78`.
+- It rests on a box half as tall as the posed model, measured from the model's **origin**:
+  `updatebb()` in `src/game/projs.cpp` replaces the radius of 1 set in `init()` and ignores the
+  box's centre. So **centre the posed model on its origin with `mdltrans`**. If its middle is above
+  the origin it hovers by that much, and if below it sinks. Don't reuse the worn copy's offsets.
+- **It's drawn as a plain model, so it turns about different axes from a worn one:** mdlpitch about
+  X and mdlroll about Y (`initmatrix()` in `src/engine/animmodel.h`). `mdltrans` is applied before
+  the turns, along the mesh's own axes, so the centring offset is minus the mesh's bounds centre
+  (engine space, `IQM.bounds()` in `iqmlib.py`) for quarter turns. For a tilted pose, use the centre
+  of the tilted bounds instead. For example the walkie_talkie
+  (upright mesh, screen facing -Y) lies screen up with `mdlpitch 90` and `mdltrans -0.02 0.045 -1.78`.
+- Check it in a match with `gibtest 1` (decapitation) or `gibtest 2` (obliteration).
 - No `iqmpitch "" 0` here (see SKILL.md): the projectile's pitch has to reach the model.
 - Give each `proj/` its `lod1/` like any variant.
 
