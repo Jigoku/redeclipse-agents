@@ -120,7 +120,8 @@ python3 $VSKILL/scripts/player_tags.py --tag tag_headtop --obj $SCRATCH/male.obj
 This prints each tag's origin and axes in Blender space at idle frame 0, which is what the menu
 and an idle player show. The player stands on z=0 facing **-Y**, about 21.8 units tall, and **+X
 is the player's left**. Male and female share the skeleton. `--obj` writes the posed body and
-`<stem>_head.obj`, the head it wears (`--head REF`).
+`<stem>_head.obj`, the head it wears (`--head REF`). The body is the headless one the game draws. Never fit
+to `actors/player/male` or `female` themselves: their built-in head isn't in the game.
 
 | tag | where (idle) |
 |---|---|
@@ -176,7 +177,7 @@ iqmbumpmap * "../../../norm.png"
 iqmanim "*" "../../../mesh.iqm:spin" 30        // only if animated
 mdlscale 100
 mdltrans 0 0 0                                 // per-variant nudges go here
-mdlmaterial 1 2 3 0.5                          // which player colours tint it (reference/colour.md)
+mdlmaterial 1 2 3 0.5                          // which player colours tint it; 0 for none (left out, it takes the body colour)
 mdlcolor -1
 mdllodpixels lod1 128
 ```
@@ -193,6 +194,8 @@ python3 $VSKILL/scripts/vanity_fit.py vanities/<name>/head/default/female $SCRAT
 ```
 This renders front, left, back and top views (body grey, head blue, vanity orange), and prints the
 placed bounds and the height above the tag. Look for clipping, floating and which way it faces.
+**Look for slack too, flat from the side, front and back: an item that is too big never clips.** Heads
+narrow towards the top, so a straight-sided hat stands off them all round. Aim for the smallest that covers the head.
 Fix it per variant with `mdltrans`, `mdlyaw`, `mdlpitch`, `mdlroll` and `mdlscale` in that variant's cfg, not a new mesh (`variant_offsets.py` turns a fitted placement into those lines). Other heads differ a lot
 (`head/trooper` and `head/giraffe` are larger). Check animated poses too: `jump`, `run forward`,
 `crouch` and `power slide`. For an item on the skin, run

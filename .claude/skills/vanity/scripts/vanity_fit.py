@@ -12,7 +12,7 @@ Reads the folder's iqm.cfg (iqmload, mdlscale, mdltrans, mdlyaw/pitch/roll, mdlp
 body (default idle frame 0) and composes: tag frame x Rz(yaw) Rx(-roll) Ry(pitch) x
 translate(mdltrans * scale) x scale, in engine space (Y mirrored), back to file space.
 Prints where the vanity ends up and its size, and renders front, side, back and top views around it
-(body grey, head blue, vanity orange) with Blender (blender on PATH). --obj also writes the placed
+(headless body grey, head blue, vanity orange) with Blender (blender on PATH). --obj also writes the placed
 vanity. The head drawn is the one the folder implies (vanities/<ref>/head/giraffe/... wears
 head/giraffe), else head/default; --head picks another, --head none leaves it off. --body defaults to
 the body the folder names, else male.
@@ -74,7 +74,7 @@ def main():
     print(f"  tag origin {tuple(round(c, 2) for c in t0)}; the player faces -Y, +X is the player's left")
     print(f"  centre is {(lo[2] + hi[2]) / 2 - t0[2]:+.2f} units above the tag (vanity_shots.py up=)")
 
-    # the head the wearer has on, which covers the body's own
+    # the head the wearer has on
     head = opt("--head")
     heads = [v for v in pkg["vanities"] if v["type"] == 0]
     if head is None:

@@ -20,7 +20,9 @@ areas pale or white.
 - `mdlmaterial a` or `mdlmaterial a b` (split 0): alpha 255 takes slot a and alpha 0 takes slot b,
   with a smooth blend between. With no mask, or mask alpha 255 everywhere, the whole item takes a.
 - `mdlmaterial a b c 0.5` (the body-style split): alpha 255 takes a, 128 takes c and 0 takes b.
-- `mdlmaterial 0`, or leaving it out, means no tint.
+- `mdlmaterial 0` means no tint. **Leaving it out tints with slot 1**, the body colour
+  (`material1(1)` in `shaderparams`, `src/engine/animmodel.h`), so a fixed-colour skin needs the 0. The menu
+  thumbnail doesn't show the tint: look at it worn.
 - `mdlcolor -1` takes the instance's colour (the preview tint), which is the usual setting.
   `mdlcolor r g b` multiplies the whole skin by a fixed colour in its place (the alpha, fading,
   is still the instance's). It's multiplied in, so it tints a greyscale skin and the glow too.

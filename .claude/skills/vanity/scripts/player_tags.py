@@ -15,8 +15,10 @@ and prints each tag's frame in **Blender/file space** (the engine mirrors Y on l
 
 --json writes {tag: 4x4 row-major matrix, file space} for vanity_bake.py / Blender.
 --obj writes the posed body to model against, and OUT_head.obj with the head vanity it wears
-(default head/default; the body mesh's own head is hidden under it in game). Import both with
-vanity_bake.import_reference() in Blender.
+(default head/default). Import both with vanity_bake.import_reference() in Blender.
+male and female are the headless bodies the game draws in third person. The full meshes in
+actors/player/male and female have a built-in head with a tuft at the back that never shows in game:
+don't fit to them.
 """
 import json
 import os
@@ -27,7 +29,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from iqmlib import IQM, FLIP, posed_world, skin, quat_to_mat, euler_quat, mat_mul, mat_apply, \
     attach_matrix, engine_to_file, cfg_commands  # noqa: E402
 
-BODIES = {"male": "actors/player/male", "female": "actors/player/female", "janitor": "actors/janitor"}
+# the third-person bodies, playertypes[][1] in src/game/player.h; actors/player/male itself has a built-in head the game never draws
+BODIES = {"male": "actors/player/male/headless", "female": "actors/player/female/headless", "janitor": "actors/janitor"}
 
 
 def read_cfg(data, folder, path=None, out=None):
@@ -141,7 +144,7 @@ def main():
             from vanitylib import parse_package, folder as vfolder, model_cfg, read_model_cfg
             pkg = parse_package(os.path.join(data, "vanities", "package.cfg"))
             h = next((v for v in pkg["vanities"] if v["ref"] == head and v["type"] == 0), None)
-            hcfg = h and model_cfg([data], vfolder(h, None, os.path.basename(folder), "none"))
+            hcfg = h and model_cfg([data], vfolder(h, None, "female" if "/female" in folder else "male", "none"))
             if not hcfg:
                 sys.exit(f"--head {head}: no such head vanity")
             hm = read_model_cfg(hcfg)
